@@ -1,6 +1,8 @@
 #include "hotkeys.hpp"
 #include <core/global/globals.hpp>
+#include <chrono>
 #include <cstdint>
+#include <fancy.hpp>
 
 namespace Soundux
 {
@@ -99,6 +101,7 @@ namespace Soundux
         }
         void Hotkeys::onKeyDown(int key)
         {
+            const auto keyDownStart = std::chrono::steady_clock::now();
             if (std::find(keysToPress.begin(), keysToPress.end(), key) != keysToPress.end())
             {
                 return;
@@ -126,6 +129,7 @@ namespace Soundux
 
             std::optional<Sound> bestMatch;
 
+            const auto matchStart = std::chrono::steady_clock::now();
             if (Globals::gSettings.tabHotkeysOnly)
             {
                 if (Globals::gData.isOnFavorites)
@@ -147,10 +151,24 @@ namespace Soundux
                 auto scopedSounds = Globals::gSounds.scoped();
                 bestMatch = getBestMatch(*scopedSounds, pressedKeys);
             }
+            const auto matchEnd = std::chrono::steady_clock::now();
+
+            Fancy::fancy.logTime().message()
+                << "Hotkey match took "
+                << std::chrono::duration_cast<std::chrono::microseconds>(matchEnd - matchStart).count()
+                << "us, total keydown pre-play took "
+                << std::chrono::duration_cast<std::chrono::microseconds>(matchEnd - keyDownStart).count() << "us"
+                << std::endl;
 
             if (bestMatch)
             {
+                const auto playStart = std::chrono::steady_clock::now();
                 auto pSound = Globals::gGui->playSound(bestMatch->id);
+                const auto playEnd = std::chrono::steady_clock::now();
+                Fancy::fancy.logTime().message()
+                    << "Hotkey playSound call took "
+                    << std::chrono::duration_cast<std::chrono::microseconds>(playEnd - playStart).count() << "us"
+                    << std::endl;
                 if (pSound)
                 {
                     Globals::gGui->onSoundPlayed(*pSound);

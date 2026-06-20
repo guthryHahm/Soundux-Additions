@@ -1,5 +1,6 @@
 #include "audio.hpp"
 #include <core/global/globals.hpp>
+#include <chrono>
 #include <fancy.hpp>
 #if defined(_WIN32)
 #include <helper/misc/misc.hpp>
@@ -41,13 +42,20 @@ namespace Soundux::Objects
                                             const std::optional<Objects::AudioDevice> &playbackDevice)
     {
         static std::atomic<std::uint64_t> id = 0;
+        const auto audioPlayStart = std::chrono::steady_clock::now();
 
         auto *decoder = new ma_decoder;
+        const auto decoderInitStart = std::chrono::steady_clock::now();
 #if defined(_WIN32)
         auto res = ma_decoder_init_file_w(widen(sound.path).c_str(), nullptr, decoder);
 #else
         auto res = ma_decoder_init_file(sound.path.c_str(), nullptr, decoder);
 #endif
+        const auto decoderInitEnd = std::chrono::steady_clock::now();
+        Fancy::fancy.logTime().message()
+            << "Audio::play decoder init for " << sound.path << " took "
+            << std::chrono::duration_cast<std::chrono::microseconds>(decoderInitEnd - decoderInitStart).count()
+            << "us" << std::endl;
 
         if (res != MA_SUCCESS)
         {
@@ -62,7 +70,13 @@ namespace Soundux::Objects
         auto config = ma_device_config_init(ma_device_type_playback);
 
         ma_uint64 length_in_pcm_frames{};
+        const auto lengthStart = std::chrono::steady_clock::now();
         ma_decoder_get_length_in_pcm_frames(decoder, &length_in_pcm_frames);
+        const auto lengthEnd = std::chrono::steady_clock::now();
+        Fancy::fancy.logTime().message()
+            << "Audio::play length read for " << sound.path << " took "
+            << std::chrono::duration_cast<std::chrono::microseconds>(lengthEnd - lengthStart).count() << "us"
+            << std::endl;
 
         config.dataCallback = data_callback;
         config.periodSizeInMilliseconds = 100;
@@ -82,7 +96,14 @@ namespace Soundux::Objects
             config.playback.pDeviceID = &defaultPlayback.raw.id;
         }
 
-        if (ma_device_init(nullptr, &config, device) != MA_SUCCESS)
+        const auto deviceInitStart = std::chrono::steady_clock::now();
+        const auto deviceInitResult = ma_device_init(nullptr, &config, device);
+        const auto deviceInitEnd = std::chrono::steady_clock::now();
+        Fancy::fancy.logTime().message()
+            << "Audio::play device init for " << sound.path << " took "
+            << std::chrono::duration_cast<std::chrono::microseconds>(deviceInitEnd - deviceInitStart).count()
+            << "us" << std::endl;
+        if (deviceInitResult != MA_SUCCESS)
         {
             Fancy::fancy.logTime().failure() << "Failed to create device" << std::endl;
             ma_decoder_uninit(decoder);
@@ -115,7 +136,14 @@ namespace Soundux::Objects
             }
         }
 
-        if (ma_device_start(device) != MA_SUCCESS)
+        const auto deviceStartStart = std::chrono::steady_clock::now();
+        const auto deviceStartResult = ma_device_start(device);
+        const auto deviceStartEnd = std::chrono::steady_clock::now();
+        Fancy::fancy.logTime().message()
+            << "Audio::play device start for " << sound.path << " took "
+            << std::chrono::duration_cast<std::chrono::microseconds>(deviceStartEnd - deviceStartStart).count()
+            << "us" << std::endl;
+        if (deviceStartResult != MA_SUCCESS)
         {
             ma_device_uninit(device);
             ma_decoder_uninit(decoder);
@@ -141,6 +169,11 @@ namespace Soundux::Objects
                                                         static_cast<double>(config.sampleRate) * 1000);
 
         playingSounds->emplace(soundId, pSound);
+        const auto audioPlayEnd = std::chrono::steady_clock::now();
+        Fancy::fancy.logTime().message()
+            << "Audio::play total for " << sound.path << " took "
+            << std::chrono::duration_cast<std::chrono::microseconds>(audioPlayEnd - audioPlayStart).count()
+            << "us" << std::endl;
         return *pSound;
     }
     void Audio::stopAll()
