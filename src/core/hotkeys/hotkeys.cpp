@@ -3,6 +3,7 @@
 #include <chrono>
 #include <cstdint>
 #include <fancy.hpp>
+#include <helper/misc/misc.hpp>
 
 namespace Soundux
 {
@@ -152,6 +153,12 @@ namespace Soundux
                 bestMatch = getBestMatch(*scopedSounds, pressedKeys);
             }
             const auto matchEnd = std::chrono::steady_clock::now();
+            Helpers::logTiming(
+                "Hotkey match took " +
+                std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(matchEnd - matchStart).count()) +
+                "us, total keydown pre-play took " +
+                std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(matchEnd - keyDownStart).count()) +
+                "us");
 
             Fancy::fancy.logTime().message()
                 << "Hotkey match took "
@@ -165,6 +172,11 @@ namespace Soundux
                 const auto playStart = std::chrono::steady_clock::now();
                 auto pSound = Globals::gGui->playSound(bestMatch->id);
                 const auto playEnd = std::chrono::steady_clock::now();
+                Helpers::logTiming("Hotkey playSound call took " +
+                                   std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(playEnd -
+                                                                                                         playStart)
+                                                      .count()) +
+                                   "us");
                 Fancy::fancy.logTime().message()
                     << "Hotkey playSound call took "
                     << std::chrono::duration_cast<std::chrono::microseconds>(playEnd - playStart).count() << "us"

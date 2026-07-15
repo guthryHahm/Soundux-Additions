@@ -1,7 +1,16 @@
 #pragma once
 #include <json.hpp>
 #include <optional>
+
+#if defined(_WIN32)
+#pragma push_macro("UNICODE")
+#undef UNICODE
+#endif
 #include <process.hpp>
+#if defined(_WIN32)
+#pragma pop_macro("UNICODE")
+#endif
+
 #include <regex>
 #include <string>
 

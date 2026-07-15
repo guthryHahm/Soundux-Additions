@@ -2,6 +2,7 @@
 #include <core/global/globals.hpp>
 #include <chrono>
 #include <fancy.hpp>
+#include <helper/misc/misc.hpp>
 #if defined(_WIN32)
 #include <helper/misc/misc.hpp>
 #endif
@@ -52,6 +53,11 @@ namespace Soundux::Objects
         auto res = ma_decoder_init_file(sound.path.c_str(), nullptr, decoder);
 #endif
         const auto decoderInitEnd = std::chrono::steady_clock::now();
+        Helpers::logTiming("Audio::play decoder init for " + sound.path + " took " +
+                           std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(decoderInitEnd -
+                                                                                                 decoderInitStart)
+                                              .count()) +
+                           "us");
         Fancy::fancy.logTime().message()
             << "Audio::play decoder init for " << sound.path << " took "
             << std::chrono::duration_cast<std::chrono::microseconds>(decoderInitEnd - decoderInitStart).count()
@@ -73,6 +79,10 @@ namespace Soundux::Objects
         const auto lengthStart = std::chrono::steady_clock::now();
         ma_decoder_get_length_in_pcm_frames(decoder, &length_in_pcm_frames);
         const auto lengthEnd = std::chrono::steady_clock::now();
+        Helpers::logTiming("Audio::play length read for " + sound.path + " took " +
+                           std::to_string(
+                               std::chrono::duration_cast<std::chrono::microseconds>(lengthEnd - lengthStart).count()) +
+                           "us");
         Fancy::fancy.logTime().message()
             << "Audio::play length read for " << sound.path << " took "
             << std::chrono::duration_cast<std::chrono::microseconds>(lengthEnd - lengthStart).count() << "us"
@@ -99,6 +109,11 @@ namespace Soundux::Objects
         const auto deviceInitStart = std::chrono::steady_clock::now();
         const auto deviceInitResult = ma_device_init(nullptr, &config, device);
         const auto deviceInitEnd = std::chrono::steady_clock::now();
+        Helpers::logTiming("Audio::play device init for " + sound.path + " took " +
+                           std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(deviceInitEnd -
+                                                                                                 deviceInitStart)
+                                              .count()) +
+                           "us");
         Fancy::fancy.logTime().message()
             << "Audio::play device init for " << sound.path << " took "
             << std::chrono::duration_cast<std::chrono::microseconds>(deviceInitEnd - deviceInitStart).count()
@@ -139,6 +154,11 @@ namespace Soundux::Objects
         const auto deviceStartStart = std::chrono::steady_clock::now();
         const auto deviceStartResult = ma_device_start(device);
         const auto deviceStartEnd = std::chrono::steady_clock::now();
+        Helpers::logTiming("Audio::play device start for " + sound.path + " took " +
+                           std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(deviceStartEnd -
+                                                                                                 deviceStartStart)
+                                              .count()) +
+                           "us");
         Fancy::fancy.logTime().message()
             << "Audio::play device start for " << sound.path << " took "
             << std::chrono::duration_cast<std::chrono::microseconds>(deviceStartEnd - deviceStartStart).count()
@@ -170,6 +190,11 @@ namespace Soundux::Objects
 
         playingSounds->emplace(soundId, pSound);
         const auto audioPlayEnd = std::chrono::steady_clock::now();
+        Helpers::logTiming("Audio::play total for " + sound.path + " took " +
+                           std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(audioPlayEnd -
+                                                                                                 audioPlayStart)
+                                              .count()) +
+                           "us");
         Fancy::fancy.logTime().message()
             << "Audio::play total for " << sound.path << " took "
             << std::chrono::duration_cast<std::chrono::microseconds>(audioPlayEnd - audioPlayStart).count()

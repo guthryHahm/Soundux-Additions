@@ -211,6 +211,10 @@ namespace Soundux::Objects
         const auto lookupStart = std::chrono::steady_clock::now();
         auto sound = Globals::gData.getSound(id);
         const auto lookupEnd = std::chrono::steady_clock::now();
+        Helpers::logTiming("playSound(" + std::to_string(id) + ") lookup took " +
+                           std::to_string(
+                               std::chrono::duration_cast<std::chrono::microseconds>(lookupEnd - lookupStart).count()) +
+                           "us");
         Fancy::fancy.logTime().message()
             << "playSound(" << id << ") lookup took "
             << std::chrono::duration_cast<std::chrono::microseconds>(lookupEnd - lookupStart).count() << "us"
@@ -239,6 +243,11 @@ namespace Soundux::Objects
             const auto localPlayStart = std::chrono::steady_clock::now();
             auto playingSound = Globals::gAudio.play(*sound);
             const auto localPlayEnd = std::chrono::steady_clock::now();
+            Helpers::logTiming("playSound(" + std::to_string(id) + ") local gAudio.play took " +
+                               std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(localPlayEnd -
+                                                                                                     localPlayStart)
+                                                  .count()) +
+                               "us");
             Fancy::fancy.logTime().message()
                 << "playSound(" << id << ") local gAudio.play took "
                 << std::chrono::duration_cast<std::chrono::microseconds>(localPlayEnd - localPlayStart).count()
@@ -246,6 +255,11 @@ namespace Soundux::Objects
             const auto remotePlayStart = std::chrono::steady_clock::now();
             auto remotePlayingSound = Globals::gAudio.play(*sound, Globals::gAudio.nullSink);
             const auto remotePlayEnd = std::chrono::steady_clock::now();
+            Helpers::logTiming("playSound(" + std::to_string(id) + ") remote gAudio.play took " +
+                               std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(remotePlayEnd -
+                                                                                                     remotePlayStart)
+                                                  .count()) +
+                               "us");
             Fancy::fancy.logTime().message()
                 << "playSound(" << id << ") remote gAudio.play took "
                 << std::chrono::duration_cast<std::chrono::microseconds>(remotePlayEnd - remotePlayStart).count()
@@ -257,6 +271,11 @@ namespace Soundux::Objects
                 if (Globals::gSettings.outputs.empty() && playingSound)
                 {
                     const auto playSoundEnd = std::chrono::steady_clock::now();
+                    Helpers::logTiming("playSound(" + std::to_string(id) + ") total took " +
+                                       std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(
+                                                          playSoundEnd - playSoundStart)
+                                                          .count()) +
+                                       "us");
                     Fancy::fancy.logTime().message()
                         << "playSound(" << id << ") total took "
                         << std::chrono::duration_cast<std::chrono::microseconds>(playSoundEnd - playSoundStart).count()
@@ -275,6 +294,11 @@ namespace Soundux::Objects
                         }
                     }
                     const auto routingEnd = std::chrono::steady_clock::now();
+                    Helpers::logTiming("playSound(" + std::to_string(id) + ") routing took " +
+                                       std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(
+                                                          routingEnd - routingStart)
+                                                          .count()) +
+                                       "us");
                     Fancy::fancy.logTime().message()
                         << "playSound(" << id << ") routing took "
                         << std::chrono::duration_cast<std::chrono::microseconds>(routingEnd - routingStart).count()
@@ -292,6 +316,11 @@ namespace Soundux::Objects
                     }
 
                     const auto playSoundEnd = std::chrono::steady_clock::now();
+                    Helpers::logTiming("playSound(" + std::to_string(id) + ") total took " +
+                                       std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(
+                                                          playSoundEnd - playSoundStart)
+                                                          .count()) +
+                                       "us");
                     Fancy::fancy.logTime().message()
                         << "playSound(" << id << ") total took "
                         << std::chrono::duration_cast<std::chrono::microseconds>(playSoundEnd - playSoundStart).count()
@@ -318,6 +347,10 @@ namespace Soundux::Objects
         const auto lookupStart = std::chrono::steady_clock::now();
         auto sound = Globals::gData.getSound(id);
         const auto lookupEnd = std::chrono::steady_clock::now();
+        Helpers::logTiming("playSound(" + std::to_string(id) + ") lookup took " +
+                           std::to_string(
+                               std::chrono::duration_cast<std::chrono::microseconds>(lookupEnd - lookupStart).count()) +
+                           "us");
         Fancy::fancy.logTime().message()
             << "playSound(" << id << ") lookup took "
             << std::chrono::duration_cast<std::chrono::microseconds>(lookupEnd - lookupStart).count() << "us"
@@ -348,11 +381,21 @@ namespace Soundux::Objects
                 const auto localPlayStart = std::chrono::steady_clock::now();
                 auto playingSound = Globals::gAudio.play(*sound);
                 const auto localPlayEnd = std::chrono::steady_clock::now();
+                Helpers::logTiming("playSound(" + std::to_string(id) + ") local gAudio.play took " +
+                                   std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(
+                                                      localPlayEnd - localPlayStart)
+                                                      .count()) +
+                                   "us");
                 Fancy::fancy.logTime().message()
                     << "playSound(" << id << ") local gAudio.play took "
                     << std::chrono::duration_cast<std::chrono::microseconds>(localPlayEnd - localPlayStart).count()
                     << "us" << std::endl;
                 const auto playSoundEnd = std::chrono::steady_clock::now();
+                Helpers::logTiming("playSound(" + std::to_string(id) + ") total took " +
+                                   std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(
+                                                      playSoundEnd - playSoundStart)
+                                                      .count()) +
+                                   "us");
                 Fancy::fancy.logTime().message()
                     << "playSound(" << id << ") total took "
                     << std::chrono::duration_cast<std::chrono::microseconds>(playSoundEnd - playSoundStart).count()
@@ -363,6 +406,11 @@ namespace Soundux::Objects
             const auto localPlayStart = std::chrono::steady_clock::now();
             auto playingSound = Globals::gAudio.play(*sound);
             const auto localPlayEnd = std::chrono::steady_clock::now();
+            Helpers::logTiming("playSound(" + std::to_string(id) + ") local gAudio.play took " +
+                               std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(localPlayEnd -
+                                                                                                     localPlayStart)
+                                                  .count()) +
+                               "us");
             Fancy::fancy.logTime().message()
                 << "playSound(" << id << ") local gAudio.play took "
                 << std::chrono::duration_cast<std::chrono::microseconds>(localPlayEnd - localPlayStart).count()
@@ -370,6 +418,11 @@ namespace Soundux::Objects
             const auto deviceLookupStart = std::chrono::steady_clock::now();
             auto playbackDevice = Globals::gAudio.getAudioDevice(Globals::gSettings.outputs.front());
             const auto deviceLookupEnd = std::chrono::steady_clock::now();
+            Helpers::logTiming("playSound(" + std::to_string(id) + ") output device lookup took " +
+                               std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(
+                                                  deviceLookupEnd - deviceLookupStart)
+                                                  .count()) +
+                               "us");
             Fancy::fancy.logTime().message()
                 << "playSound(" << id << ") output device lookup took "
                 << std::chrono::duration_cast<std::chrono::microseconds>(deviceLookupEnd - deviceLookupStart).count()
@@ -380,6 +433,11 @@ namespace Soundux::Objects
                 const auto remotePlayStart = std::chrono::steady_clock::now();
                 auto remotePlayingSound = Globals::gAudio.play(*sound, playbackDevice);
                 const auto remotePlayEnd = std::chrono::steady_clock::now();
+                Helpers::logTiming("playSound(" + std::to_string(id) + ") remote gAudio.play took " +
+                                   std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(
+                                                      remotePlayEnd - remotePlayStart)
+                                                      .count()) +
+                                   "us");
                 Fancy::fancy.logTime().message()
                     << "playSound(" << id << ") remote gAudio.play took "
                     << std::chrono::duration_cast<std::chrono::microseconds>(remotePlayEnd - remotePlayStart).count()
@@ -388,6 +446,11 @@ namespace Soundux::Objects
                 {
                     groupedSounds->insert({playingSound->id, remotePlayingSound->id});
                     const auto playSoundEnd = std::chrono::steady_clock::now();
+                    Helpers::logTiming("playSound(" + std::to_string(id) + ") total took " +
+                                       std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(
+                                                          playSoundEnd - playSoundStart)
+                                                          .count()) +
+                                       "us");
                     Fancy::fancy.logTime().message()
                         << "playSound(" << id << ") total took "
                         << std::chrono::duration_cast<std::chrono::microseconds>(playSoundEnd - playSoundStart).count()
@@ -407,6 +470,11 @@ namespace Soundux::Objects
             }
 
             const auto playSoundEnd = std::chrono::steady_clock::now();
+            Helpers::logTiming("playSound(" + std::to_string(id) + ") total took " +
+                               std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(playSoundEnd -
+                                                                                                     playSoundStart)
+                                                  .count()) +
+                               "us");
             Fancy::fancy.logTime().message()
                 << "playSound(" << id << ") total took "
                 << std::chrono::duration_cast<std::chrono::microseconds>(playSoundEnd - playSoundStart).count()

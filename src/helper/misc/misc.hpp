@@ -12,6 +12,7 @@ namespace Soundux
         std::string narrow(const std::wstring &);
 #endif
         bool deleteFile(const std::string &, bool = true);
+        void logTiming(const std::string &);
 
         bool run(const std::string &);
         std::pair<std::string, bool> getResultCompact(const std::string &);
