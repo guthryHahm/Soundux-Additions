@@ -341,6 +341,22 @@ namespace Soundux::Objects
         return std::nullopt;
     }
 #else
+    std::optional<AudioDevice> Window::getCachedOutputDevice(const std::string &name)
+    {
+        if (cachedOutputName && cachedOutputDevice && *cachedOutputName == name)
+        {
+            return cachedOutputDevice;
+        }
+
+        cachedOutputName = name;
+        cachedOutputDevice = Globals::gAudio.getAudioDevice(name);
+        return cachedOutputDevice;
+    }
+    void Window::clearCachedOutputDevice()
+    {
+        cachedOutputName.reset();
+        cachedOutputDevice.reset();
+    }
     std::optional<PlayingSound> Window::playSound(const std::uint32_t &id)
     {
         const auto playSoundStart = std::chrono::steady_clock::now();
@@ -416,7 +432,7 @@ namespace Soundux::Objects
                 << std::chrono::duration_cast<std::chrono::microseconds>(localPlayEnd - localPlayStart).count()
                 << "us" << std::endl;
             const auto deviceLookupStart = std::chrono::steady_clock::now();
-            auto playbackDevice = Globals::gAudio.getAudioDevice(Globals::gSettings.outputs.front());
+            auto playbackDevice = getCachedOutputDevice(Globals::gSettings.outputs.front());
             const auto deviceLookupEnd = std::chrono::steady_clock::now();
             Helpers::logTiming("playSound(" + std::to_string(id) + ") output device lookup took " +
                                std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(
@@ -432,6 +448,15 @@ namespace Soundux::Objects
             {
                 const auto remotePlayStart = std::chrono::steady_clock::now();
                 auto remotePlayingSound = Globals::gAudio.play(*sound, playbackDevice);
+                if (!remotePlayingSound)
+                {
+                    clearCachedOutputDevice();
+                    playbackDevice = getCachedOutputDevice(Globals::gSettings.outputs.front());
+                    if (playbackDevice && !playbackDevice->isDefault)
+                    {
+                        remotePlayingSound = Globals::gAudio.play(*sound, playbackDevice);
+                    }
+                }
                 const auto remotePlayEnd = std::chrono::steady_clock::now();
                 Helpers::logTiming("playSound(" + std::to_string(id) + ") remote gAudio.play took " +
                                    std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(
@@ -836,6 +861,10 @@ namespace Soundux::Objects
             }
         }
 #elif defined(_WIN32)
+        if (settings.outputs != oldSettings.outputs || settings.useAsDefaultDevice != oldSettings.useAsDefaultDevice)
+        {
+            clearCachedOutputDevice();
+        }
         if (Globals::gWinSound)
         {
             if (!Globals::gAudio.getPlayingSounds().empty())

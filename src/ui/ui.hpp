@@ -57,6 +57,11 @@ namespace Soundux
             virtual std::vector<std::shared_ptr<IconPlaybackApp>> getPlayback();
 #else
             virtual std::vector<AudioDevice> getOutputs();
+            std::optional<AudioDevice> getCachedOutputDevice(const std::string &);
+            void clearCachedOutputDevice();
+
+            std::optional<std::string> cachedOutputName;
+            std::optional<AudioDevice> cachedOutputDevice;
 #endif
 
           protected:
