@@ -375,10 +375,18 @@ namespace Soundux::Objects
         {
             if (!Globals::gSettings.allowOverlapping)
             {
+                const auto stopStart = std::chrono::steady_clock::now();
                 stopSounds();
+                const auto stopEnd = std::chrono::steady_clock::now();
+                Helpers::logTiming("playSound(" + std::to_string(id) + ") stopSounds took " +
+                                   std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(stopEnd -
+                                                                                                         stopStart)
+                                                      .count()) +
+                                   "us");
             }
             if (Globals::gSettings.muteDuringPlayback)
             {
+                const auto muteStart = std::chrono::steady_clock::now();
                 if (Globals::gWinSound && Globals::gWinSound->getMic())
                 {
                     if (!Globals::gWinSound->getMic()->mute(true))
@@ -386,10 +394,23 @@ namespace Soundux::Objects
                         onError(Enums::ErrorCode::FailedToMute);
                     }
                 }
+                const auto muteEnd = std::chrono::steady_clock::now();
+                Helpers::logTiming("playSound(" + std::to_string(id) + ") muteDuringPlayback took " +
+                                   std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(muteEnd -
+                                                                                                         muteStart)
+                                                      .count()) +
+                                   "us");
             }
             if (!Globals::gSettings.pushToTalkKeys.empty())
             {
+                const auto pttStart = std::chrono::steady_clock::now();
                 Globals::gHotKeys.pressKeys(Globals::gSettings.pushToTalkKeys);
+                const auto pttEnd = std::chrono::steady_clock::now();
+                Helpers::logTiming("playSound(" + std::to_string(id) + ") push-to-talk pressKeys took " +
+                                   std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(pttEnd -
+                                                                                                         pttStart)
+                                                      .count()) +
+                                   "us");
             }
 
             if (Globals::gSettings.outputs.empty() && !Globals::gSettings.useAsDefaultDevice)
@@ -450,12 +471,19 @@ namespace Soundux::Objects
                 auto remotePlayingSound = Globals::gAudio.play(*sound, playbackDevice);
                 if (!remotePlayingSound)
                 {
+                    const auto retryStart = std::chrono::steady_clock::now();
                     clearCachedOutputDevice();
                     playbackDevice = getCachedOutputDevice(Globals::gSettings.outputs.front());
                     if (playbackDevice && !playbackDevice->isDefault)
                     {
                         remotePlayingSound = Globals::gAudio.play(*sound, playbackDevice);
                     }
+                    const auto retryEnd = std::chrono::steady_clock::now();
+                    Helpers::logTiming("playSound(" + std::to_string(id) + ") remote retry took " +
+                                       std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(retryEnd -
+                                                                                                             retryStart)
+                                                          .count()) +
+                                       "us");
                 }
                 const auto remotePlayEnd = std::chrono::steady_clock::now();
                 Helpers::logTiming("playSound(" + std::to_string(id) + ") remote gAudio.play took " +
@@ -469,7 +497,14 @@ namespace Soundux::Objects
                     << "us" << std::endl;
                 if (playingSound && remotePlayingSound)
                 {
+                    const auto groupStart = std::chrono::steady_clock::now();
                     groupedSounds->insert({playingSound->id, remotePlayingSound->id});
+                    const auto groupEnd = std::chrono::steady_clock::now();
+                    Helpers::logTiming("playSound(" + std::to_string(id) + ") groupedSounds insert took " +
+                                       std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(groupEnd -
+                                                                                                             groupStart)
+                                                          .count()) +
+                                       "us");
                     const auto playSoundEnd = std::chrono::steady_clock::now();
                     Helpers::logTiming("playSound(" + std::to_string(id) + ") total took " +
                                        std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(

@@ -1,5 +1,6 @@
 #pragma once
 #include <atomic>
+#include <chrono>
 #include <core/objects/objects.hpp>
 #include <cstdint>
 #include <map>
@@ -40,6 +41,9 @@ namespace Soundux
             std::atomic<bool> shouldSeek = false;
             std::atomic<std::uint64_t> seekTo = 0;
             std::atomic<std::uint64_t> readInMs = 0;
+            std::chrono::steady_clock::time_point queuedAt{};
+            std::atomic<bool> firstCallbackLogged = false;
+            std::atomic<bool> firstFramesLogged = false;
 
             Sound sound;
             std::uint32_t id;

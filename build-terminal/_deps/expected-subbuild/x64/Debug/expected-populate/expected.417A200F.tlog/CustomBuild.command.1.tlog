@@ -1,0 +1,150 @@
+^C:\OSSPROJECTS\SOUNDUX\BUILD-TERMINAL\_DEPS\EXPECTED-SUBBUILD\CMAKEFILES\8D1C335EB1C49564C93F71E02009922B\EXPECTED-POPULATE-MKDIR.RULE
+setlocal
+"C:\Program Files\CMake\bin\cmake.exe" -Dcfgdir=/Debug -P C:/OSSProjects/Soundux/build-terminal/_deps/expected-subbuild/expected-populate-prefix/tmp/expected-populate-mkdirs.cmake
+if %errorlevel% neq 0 goto :cmEnd
+"C:\Program Files\CMake\bin\cmake.exe" -E touch C:/OSSProjects/Soundux/build-terminal/_deps/expected-subbuild/expected-populate-prefix/src/expected-populate-stamp/Debug/expected-populate-mkdir
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd
+^C:\OSSPROJECTS\SOUNDUX\BUILD-TERMINAL\_DEPS\EXPECTED-SUBBUILD\CMAKEFILES\8D1C335EB1C49564C93F71E02009922B\EXPECTED-POPULATE-DOWNLOAD.RULE
+setlocal
+cd C:\OSSProjects\Soundux\build-terminal\_deps
+if %errorlevel% neq 0 goto :cmEnd
+C:
+if %errorlevel% neq 0 goto :cmEnd
+"C:\Program Files\CMake\bin\cmake.exe" -DCMAKE_MESSAGE_LOG_LEVEL=VERBOSE -P C:/OSSProjects/Soundux/build-terminal/_deps/expected-subbuild/expected-populate-prefix/tmp/expected-populate-gitclone.cmake
+if %errorlevel% neq 0 goto :cmEnd
+"C:\Program Files\CMake\bin\cmake.exe" -E touch C:/OSSProjects/Soundux/build-terminal/_deps/expected-subbuild/expected-populate-prefix/src/expected-populate-stamp/Debug/expected-populate-download
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd
+^C:\OSSPROJECTS\SOUNDUX\BUILD-TERMINAL\_DEPS\EXPECTED-SUBBUILD\CMAKEFILES\8D1C335EB1C49564C93F71E02009922B\EXPECTED-POPULATE-UPDATE.RULE
+setlocal
+cd C:\OSSProjects\Soundux\build-terminal\_deps\expected-src
+if %errorlevel% neq 0 goto :cmEnd
+C:
+if %errorlevel% neq 0 goto :cmEnd
+"C:\Program Files\CMake\bin\cmake.exe" -Dcan_fetch=YES -DCMAKE_MESSAGE_LOG_LEVEL=VERBOSE -P C:/OSSProjects/Soundux/build-terminal/_deps/expected-subbuild/expected-populate-prefix/tmp/expected-populate-gitupdate.cmake
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd
+^C:\OSSPROJECTS\SOUNDUX\BUILD-TERMINAL\_DEPS\EXPECTED-SUBBUILD\CMAKEFILES\8D1C335EB1C49564C93F71E02009922B\EXPECTED-POPULATE-PATCH.RULE
+setlocal
+"C:\Program Files\CMake\bin\cmake.exe" -E echo_append
+if %errorlevel% neq 0 goto :cmEnd
+"C:\Program Files\CMake\bin\cmake.exe" -E touch C:/OSSProjects/Soundux/build-terminal/_deps/expected-subbuild/expected-populate-prefix/src/expected-populate-stamp/Debug/expected-populate-patch
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd
+^C:\OSSPROJECTS\SOUNDUX\BUILD-TERMINAL\_DEPS\EXPECTED-SUBBUILD\CMAKEFILES\8D1C335EB1C49564C93F71E02009922B\EXPECTED-POPULATE-CONFIGURE.RULE
+setlocal
+cd C:\OSSProjects\Soundux\build-terminal\_deps\expected-build
+if %errorlevel% neq 0 goto :cmEnd
+C:
+if %errorlevel% neq 0 goto :cmEnd
+"C:\Program Files\CMake\bin\cmake.exe" -E echo_append
+if %errorlevel% neq 0 goto :cmEnd
+"C:\Program Files\CMake\bin\cmake.exe" -E touch C:/OSSProjects/Soundux/build-terminal/_deps/expected-subbuild/expected-populate-prefix/src/expected-populate-stamp/Debug/expected-populate-configure
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd
+^C:\OSSPROJECTS\SOUNDUX\BUILD-TERMINAL\_DEPS\EXPECTED-SUBBUILD\CMAKEFILES\8D1C335EB1C49564C93F71E02009922B\EXPECTED-POPULATE-BUILD.RULE
+setlocal
+cd C:\OSSProjects\Soundux\build-terminal\_deps\expected-build
+if %errorlevel% neq 0 goto :cmEnd
+C:
+if %errorlevel% neq 0 goto :cmEnd
+"C:\Program Files\CMake\bin\cmake.exe" -E echo_append
+if %errorlevel% neq 0 goto :cmEnd
+"C:\Program Files\CMake\bin\cmake.exe" -E touch C:/OSSProjects/Soundux/build-terminal/_deps/expected-subbuild/expected-populate-prefix/src/expected-populate-stamp/Debug/expected-populate-build
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd
+^C:\OSSPROJECTS\SOUNDUX\BUILD-TERMINAL\_DEPS\EXPECTED-SUBBUILD\CMAKEFILES\8D1C335EB1C49564C93F71E02009922B\EXPECTED-POPULATE-INSTALL.RULE
+setlocal
+cd C:\OSSProjects\Soundux\build-terminal\_deps\expected-build
+if %errorlevel% neq 0 goto :cmEnd
+C:
+if %errorlevel% neq 0 goto :cmEnd
+"C:\Program Files\CMake\bin\cmake.exe" -E echo_append
+if %errorlevel% neq 0 goto :cmEnd
+"C:\Program Files\CMake\bin\cmake.exe" -E touch C:/OSSProjects/Soundux/build-terminal/_deps/expected-subbuild/expected-populate-prefix/src/expected-populate-stamp/Debug/expected-populate-install
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd
+^C:\OSSPROJECTS\SOUNDUX\BUILD-TERMINAL\_DEPS\EXPECTED-SUBBUILD\CMAKEFILES\8D1C335EB1C49564C93F71E02009922B\EXPECTED-POPULATE-TEST.RULE
+setlocal
+cd C:\OSSProjects\Soundux\build-terminal\_deps\expected-build
+if %errorlevel% neq 0 goto :cmEnd
+C:
+if %errorlevel% neq 0 goto :cmEnd
+"C:\Program Files\CMake\bin\cmake.exe" -E echo_append
+if %errorlevel% neq 0 goto :cmEnd
+"C:\Program Files\CMake\bin\cmake.exe" -E touch C:/OSSProjects/Soundux/build-terminal/_deps/expected-subbuild/expected-populate-prefix/src/expected-populate-stamp/Debug/expected-populate-test
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd
+^C:\OSSPROJECTS\SOUNDUX\BUILD-TERMINAL\_DEPS\EXPECTED-SUBBUILD\CMAKEFILES\F62AE17D325AC7E2E30620A7DD112C4D\EXPECTED-POPULATE-COMPLETE.RULE
+setlocal
+"C:\Program Files\CMake\bin\cmake.exe" -E make_directory C:/OSSProjects/Soundux/build-terminal/_deps/expected-subbuild/CMakeFiles/Debug
+if %errorlevel% neq 0 goto :cmEnd
+"C:\Program Files\CMake\bin\cmake.exe" -E touch C:/OSSProjects/Soundux/build-terminal/_deps/expected-subbuild/CMakeFiles/Debug/expected-populate-complete
+if %errorlevel% neq 0 goto :cmEnd
+"C:\Program Files\CMake\bin\cmake.exe" -E touch C:/OSSProjects/Soundux/build-terminal/_deps/expected-subbuild/expected-populate-prefix/src/expected-populate-stamp/Debug/expected-populate-done
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd
+^C:\OSSPROJECTS\SOUNDUX\BUILD-TERMINAL\_DEPS\EXPECTED-SUBBUILD\CMAKEFILES\78D0AF1975F08C31B217A02D2D594723\EXPECTED-POPULATE.RULE
+setlocal
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd
+^C:\OSSPROJECTS\SOUNDUX\BUILD-TERMINAL\_DEPS\EXPECTED-SUBBUILD\CMAKELISTS.TXT
+setlocal
+"C:\Program Files\CMake\bin\cmake.exe" -SC:/OSSProjects/Soundux/build-terminal/_deps/expected-subbuild -BC:/OSSProjects/Soundux/build-terminal/_deps/expected-subbuild --check-stamp-file C:/OSSProjects/Soundux/build-terminal/_deps/expected-subbuild/CMakeFiles/generate.stamp
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd

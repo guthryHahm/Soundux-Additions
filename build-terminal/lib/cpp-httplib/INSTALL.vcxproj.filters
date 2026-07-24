@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="17.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <CustomBuild Include="C:\OSSProjects\Soundux\build-terminal\CMakeFiles\f0226f8f45eefb82b65ee7b535777792\INSTALL_force.rule">
+      <Filter>CMake Rules</Filter>
+    </CustomBuild>
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="CMake Rules">
+      <UniqueIdentifier>{25123B1A-3B92-381F-89CC-9A6B2F057B43}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+</Project>

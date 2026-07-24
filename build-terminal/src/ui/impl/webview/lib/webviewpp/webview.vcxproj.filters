@@ -1,0 +1,28 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="17.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <ClCompile Include="C:\OSSProjects\Soundux\src\ui\impl\webview\lib\webviewpp\webview\src\core\basewindow.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\OSSProjects\Soundux\src\ui\impl\webview\lib\webviewpp\webview\src\core\linux\window.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\OSSProjects\Soundux\src\ui\impl\webview\lib\webviewpp\webview\src\core\windows\window.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\OSSProjects\Soundux\src\ui\impl\webview\lib\webviewpp\webview\src\javascript\function.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\OSSProjects\Soundux\src\ui\impl\webview\lib\webviewpp\webview\src\javascript\promise.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <CustomBuild Include="C:\OSSProjects\Soundux\src\ui\impl\webview\lib\webviewpp\CMakeLists.txt" />
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="Source Files">
+      <UniqueIdentifier>{EED70EF4-8BB8-3D08-9EDA-0C86D2ACC21E}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+</Project>

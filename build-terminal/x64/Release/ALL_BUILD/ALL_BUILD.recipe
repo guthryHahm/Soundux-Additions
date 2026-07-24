@@ -1,0 +1,20 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project>
+  <ProjectOutputs>
+    <ProjectOutput>
+      <FullPath>C:\OSSProjects\Soundux\build-terminal\x64\Release\ZERO_CHECK</FullPath>
+    </ProjectOutput>
+    <ProjectOutput>
+      <FullPath>C:\OSSProjects\Soundux\build-terminal\Release\soundux.exe</FullPath>
+    </ProjectOutput>
+    <ProjectOutput>
+      <FullPath>C:\OSSProjects\Soundux\build-terminal\x64\Release\copy_web_content</FullPath>
+    </ProjectOutput>
+    <ProjectOutput>
+      <FullPath>C:\OSSProjects\Soundux\build-terminal\x64\Release\ALL_BUILD</FullPath>
+    </ProjectOutput>
+  </ProjectOutputs>
+  <ContentFiles />
+  <SatelliteDlls />
+  <NonRecipeFileRefs />
+</Project>

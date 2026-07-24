@@ -45,10 +45,25 @@ namespace Soundux::Objects
         static std::atomic<std::uint64_t> id = 0;
         const auto audioPlayStart = std::chrono::steady_clock::now();
 
+        const auto decoderAllocStart = std::chrono::steady_clock::now();
         auto *decoder = new ma_decoder;
+        const auto decoderAllocEnd = std::chrono::steady_clock::now();
+        Helpers::logTiming("Audio::play decoder allocation for " + sound.path + " took " +
+                           std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(
+                                              decoderAllocEnd - decoderAllocStart)
+                                              .count()) +
+                           "us");
+
         const auto decoderInitStart = std::chrono::steady_clock::now();
 #if defined(_WIN32)
-        auto res = ma_decoder_init_file_w(widen(sound.path).c_str(), nullptr, decoder);
+        const auto widenStart = std::chrono::steady_clock::now();
+        auto widePath = widen(sound.path);
+        const auto widenEnd = std::chrono::steady_clock::now();
+        Helpers::logTiming("Audio::play path widen for " + sound.path + " took " +
+                           std::to_string(
+                               std::chrono::duration_cast<std::chrono::microseconds>(widenEnd - widenStart).count()) +
+                           "us");
+        auto res = ma_decoder_init_file_w(widePath.c_str(), nullptr, decoder);
 #else
         auto res = ma_decoder_init_file(sound.path.c_str(), nullptr, decoder);
 #endif
@@ -72,7 +87,16 @@ namespace Soundux::Objects
             return std::nullopt;
         }
 
+        const auto deviceAllocStart = std::chrono::steady_clock::now();
         auto *device = new ma_device;
+        const auto deviceAllocEnd = std::chrono::steady_clock::now();
+        Helpers::logTiming("Audio::play device allocation for " + sound.path + " took " +
+                           std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(
+                                              deviceAllocEnd - deviceAllocStart)
+                                              .count()) +
+                           "us");
+
+        const auto configStart = std::chrono::steady_clock::now();
         auto config = ma_device_config_init(ma_device_type_playback);
 
         ma_uint64 length_in_pcm_frames{};
@@ -89,7 +113,7 @@ namespace Soundux::Objects
             << std::endl;
 
         config.dataCallback = data_callback;
-        config.periodSizeInMilliseconds = 100;
+        config.periodSizeInMilliseconds = 2;
         config.sampleRate = decoder->outputSampleRate;
         config.playback.format = decoder->outputFormat;
         config.playback.channels = decoder->outputChannels;
@@ -105,6 +129,11 @@ namespace Soundux::Objects
         {
             config.playback.pDeviceID = &defaultPlayback.raw.id;
         }
+        const auto configEnd = std::chrono::steady_clock::now();
+        Helpers::logTiming("Audio::play config setup for " + sound.path + " took " +
+                           std::to_string(
+                               std::chrono::duration_cast<std::chrono::microseconds>(configEnd - configStart).count()) +
+                           "us");
 
         const auto deviceInitStart = std::chrono::steady_clock::now();
         const auto deviceInitResult = ma_device_init(nullptr, &config, device);
@@ -151,6 +180,28 @@ namespace Soundux::Objects
             }
         }
 
+        auto soundId = static_cast<std::uint32_t>(++id);
+
+        pSound->id = soundId;
+        pSound->sound = sound;
+        pSound->raw.device = device;
+        pSound->raw.decoder = decoder;
+        pSound->length = length_in_pcm_frames;
+        pSound->sampleRate = config.sampleRate;
+        pSound->playbackDevice = playbackDevice ? *playbackDevice : defaultPlayback;
+        pSound->lengthInMs = static_cast<std::uint64_t>(static_cast<double>(pSound->length) /
+                                                        static_cast<double>(config.sampleRate) * 1000);
+        pSound->queuedAt = std::chrono::steady_clock::now();
+
+        const auto emplaceStart = std::chrono::steady_clock::now();
+        playingSounds->emplace(soundId, pSound);
+        const auto emplaceEnd = std::chrono::steady_clock::now();
+        Helpers::logTiming("Audio::play playingSounds insert for " + sound.path + " took " +
+                           std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(
+                                              emplaceEnd - emplaceStart)
+                                              .count()) +
+                           "us");
+
         const auto deviceStartStart = std::chrono::steady_clock::now();
         const auto deviceStartResult = ma_device_start(device);
         const auto deviceStartEnd = std::chrono::steady_clock::now();
@@ -165,6 +216,7 @@ namespace Soundux::Objects
             << "us" << std::endl;
         if (deviceStartResult != MA_SUCCESS)
         {
+            playingSounds->erase(soundId);
             ma_device_uninit(device);
             ma_decoder_uninit(decoder);
 
@@ -176,19 +228,6 @@ namespace Soundux::Objects
             return std::nullopt;
         }
 
-        auto soundId = ++id;
-
-        pSound->id = soundId;
-        pSound->sound = sound;
-        pSound->raw.device = device;
-        pSound->raw.decoder = decoder;
-        pSound->length = length_in_pcm_frames;
-        pSound->sampleRate = config.sampleRate;
-        pSound->playbackDevice = playbackDevice ? *playbackDevice : defaultPlayback;
-        pSound->lengthInMs = static_cast<std::uint64_t>(static_cast<double>(pSound->length) /
-                                                        static_cast<double>(config.sampleRate) * 1000);
-
-        playingSounds->emplace(soundId, pSound);
         const auto audioPlayEnd = std::chrono::steady_clock::now();
         Helpers::logTiming("Audio::play total for " + sound.path + " took " +
                            std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(audioPlayEnd -
@@ -383,8 +422,33 @@ namespace Soundux::Objects
             return;
         }
 
+        const auto callbackStart = std::chrono::steady_clock::now();
+        if (!sound->firstCallbackLogged.exchange(true))
+        {
+            Helpers::logTiming("Audio callback first entry for " + sound->sound.path + " after " +
+                               std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(
+                                                  callbackStart - sound->queuedAt)
+                                                  .count()) +
+                               "us");
+        }
+
         ma_uint64 readFrames{};
+        const auto readStart = std::chrono::steady_clock::now();
         ma_decoder_read_pcm_frames(sound->raw.decoder, output, frameCount, &readFrames);
+        const auto readEnd = std::chrono::steady_clock::now();
+
+        if (readFrames > 0 && !sound->firstFramesLogged.exchange(true))
+        {
+            Helpers::logTiming("Audio callback first frames for " + sound->sound.path + " after " +
+                               std::to_string(
+                                   std::chrono::duration_cast<std::chrono::microseconds>(readEnd - sound->queuedAt)
+                                       .count()) +
+                               "us; decoder read took " +
+                               std::to_string(
+                                   std::chrono::duration_cast<std::chrono::microseconds>(readEnd - readStart).count()) +
+                               "us; frameCount=" + std::to_string(frameCount) +
+                               "; readFrames=" + std::to_string(readFrames));
+        }
 
         if (sound->shouldSeek)
         {
@@ -515,6 +579,9 @@ namespace Soundux::Objects
         repeat.store(other.repeat);
         readInMs.store(other.readInMs);
         shouldSeek.store(other.shouldSeek);
+        queuedAt = other.queuedAt;
+        firstCallbackLogged.store(other.firstCallbackLogged.load());
+        firstFramesLogged.store(other.firstFramesLogged.load());
 
         raw.device.store(other.raw.device);
         raw.decoder.store(other.raw.decoder);
@@ -541,6 +608,9 @@ namespace Soundux::Objects
         repeat.store(other.repeat);
         readInMs.store(other.readInMs);
         shouldSeek.store(other.shouldSeek);
+        queuedAt = other.queuedAt;
+        firstCallbackLogged.store(other.firstCallbackLogged.load());
+        firstFramesLogged.store(other.firstFramesLogged.load());
 
         raw.device.store(other.raw.device);
         raw.decoder.store(other.raw.decoder);

@@ -1,0 +1,3 @@
+C:/OSSProjects/Soundux/build-terminal/_deps/expected-subbuild/CMakeFiles/expected-populate.dir
+C:/OSSProjects/Soundux/build-terminal/_deps/expected-subbuild/CMakeFiles/ALL_BUILD.dir
+C:/OSSProjects/Soundux/build-terminal/_deps/expected-subbuild/CMakeFiles/ZERO_CHECK.dir

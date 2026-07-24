@@ -1,0 +1,46 @@
+{
+	"sources" : 
+	[
+		{
+			"file" : "C:/OSSProjects/Soundux/build-terminal/_deps/expected-subbuild/CMakeFiles/expected-populate"
+		},
+		{
+			"file" : "C:/OSSProjects/Soundux/build-terminal/_deps/expected-subbuild/CMakeFiles/78d0af1975f08c31b217a02d2d594723/expected-populate.rule"
+		},
+		{
+			"file" : "C:/OSSProjects/Soundux/build-terminal/_deps/expected-subbuild/CMakeFiles/f62ae17d325ac7e2e30620a7dd112c4d/expected-populate-complete.rule"
+		},
+		{
+			"file" : "C:/OSSProjects/Soundux/build-terminal/_deps/expected-subbuild/CMakeFiles/8d1c335eb1c49564c93f71e02009922b/expected-populate-build.rule"
+		},
+		{
+			"file" : "C:/OSSProjects/Soundux/build-terminal/_deps/expected-subbuild/CMakeFiles/8d1c335eb1c49564c93f71e02009922b/expected-populate-configure.rule"
+		},
+		{
+			"file" : "C:/OSSProjects/Soundux/build-terminal/_deps/expected-subbuild/CMakeFiles/8d1c335eb1c49564c93f71e02009922b/expected-populate-download.rule"
+		},
+		{
+			"file" : "C:/OSSProjects/Soundux/build-terminal/_deps/expected-subbuild/CMakeFiles/8d1c335eb1c49564c93f71e02009922b/expected-populate-install.rule"
+		},
+		{
+			"file" : "C:/OSSProjects/Soundux/build-terminal/_deps/expected-subbuild/CMakeFiles/8d1c335eb1c49564c93f71e02009922b/expected-populate-mkdir.rule"
+		},
+		{
+			"file" : "C:/OSSProjects/Soundux/build-terminal/_deps/expected-subbuild/CMakeFiles/8d1c335eb1c49564c93f71e02009922b/expected-populate-patch.rule"
+		},
+		{
+			"file" : "C:/OSSProjects/Soundux/build-terminal/_deps/expected-subbuild/CMakeFiles/8d1c335eb1c49564c93f71e02009922b/expected-populate-test.rule"
+		},
+		{
+			"file" : "C:/OSSProjects/Soundux/build-terminal/_deps/expected-subbuild/CMakeFiles/8d1c335eb1c49564c93f71e02009922b/expected-populate-update.rule"
+		}
+	],
+	"target" : 
+	{
+		"labels" : 
+		[
+			"expected-populate"
+		],
+		"name" : "expected-populate"
+	}
+}

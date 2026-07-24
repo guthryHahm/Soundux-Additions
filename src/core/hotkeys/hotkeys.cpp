@@ -183,7 +183,14 @@ namespace Soundux
                     << std::endl;
                 if (pSound)
                 {
+                    const auto notifyStart = std::chrono::steady_clock::now();
                     Globals::gGui->onSoundPlayed(*pSound);
+                    const auto notifyEnd = std::chrono::steady_clock::now();
+                    Helpers::logTiming("Hotkey onSoundPlayed notification took " +
+                                       std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(
+                                                          notifyEnd - notifyStart)
+                                                          .count()) +
+                                       "us");
                 }
             }
         }
