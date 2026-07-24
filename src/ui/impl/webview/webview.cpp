@@ -389,6 +389,8 @@ namespace Soundux::Objects
     }
     void WebView::onHotKeyReceived(const std::vector<int> &keys)
     {
+        Window::onHotKeyReceived(keys);
+
         std::string hotkeySequence;
         for (const auto &key : keys)
         {
