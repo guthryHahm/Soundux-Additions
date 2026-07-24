@@ -38,14 +38,14 @@ endif()
 
 if(CMAKE_INSTALL_COMPONENT STREQUAL "Unspecified" OR NOT CMAKE_INSTALL_COMPONENT)
   list(APPEND CMAKE_ABSOLUTE_DESTINATION_FILES
-   "C:/Program Files/soundux/cmake/httplib/httplibConfig.cmake;C:/Program Files/soundux/cmake/httplib/httplibConfigVersion.cmake;C:/Program Files/soundux/cmake/httplib/FindBrotli.cmake")
+   "/opt/soundux/cmake/httplib/httplibConfig.cmake;/opt/soundux/cmake/httplib/httplibConfigVersion.cmake;/opt/soundux/cmake/httplib/FindBrotli.cmake")
   if(CMAKE_WARN_ON_ABSOLUTE_INSTALL_DESTINATION)
     message(WARNING "ABSOLUTE path INSTALL DESTINATION : ${CMAKE_ABSOLUTE_DESTINATION_FILES}")
   endif()
   if(CMAKE_ERROR_ON_ABSOLUTE_INSTALL_DESTINATION)
     message(FATAL_ERROR "ABSOLUTE path INSTALL DESTINATION forbidden (by caller): ${CMAKE_ABSOLUTE_DESTINATION_FILES}")
   endif()
-  file(INSTALL DESTINATION "C:/Program Files/soundux/cmake/httplib" TYPE FILE FILES
+  file(INSTALL DESTINATION "/opt/soundux/cmake/httplib" TYPE FILE FILES
     "C:/OSSProjects/Soundux/build-terminal/lib/cpp-httplib/httplibConfig.cmake"
     "C:/OSSProjects/Soundux/build-terminal/lib/cpp-httplib/httplibConfigVersion.cmake"
     "C:/OSSProjects/Soundux/lib/cpp-httplib/cmake/FindBrotli.cmake"
@@ -53,15 +53,15 @@ if(CMAKE_INSTALL_COMPONENT STREQUAL "Unspecified" OR NOT CMAKE_INSTALL_COMPONENT
 endif()
 
 if(CMAKE_INSTALL_COMPONENT STREQUAL "Unspecified" OR NOT CMAKE_INSTALL_COMPONENT)
-  if(EXISTS "$ENV{DESTDIR}C:/Program Files/soundux/cmake/httplib/httplibTargets.cmake")
+  if(EXISTS "$ENV{DESTDIR}/opt/soundux/cmake/httplib/httplibTargets.cmake")
     file(DIFFERENT _cmake_export_file_changed FILES
-         "$ENV{DESTDIR}C:/Program Files/soundux/cmake/httplib/httplibTargets.cmake"
-         "C:/OSSProjects/Soundux/build-terminal/lib/cpp-httplib/CMakeFiles/Export/9c07a0d77ead426331d6d613911ba1e3/httplibTargets.cmake")
+         "$ENV{DESTDIR}/opt/soundux/cmake/httplib/httplibTargets.cmake"
+         "C:/OSSProjects/Soundux/build-terminal/lib/cpp-httplib/CMakeFiles/Export/c28b2d443515dc984a19be1d00590d69/httplibTargets.cmake")
     if(_cmake_export_file_changed)
-      file(GLOB _cmake_old_config_files "$ENV{DESTDIR}C:/Program Files/soundux/cmake/httplib/httplibTargets-*.cmake")
+      file(GLOB _cmake_old_config_files "$ENV{DESTDIR}/opt/soundux/cmake/httplib/httplibTargets-*.cmake")
       if(_cmake_old_config_files)
         string(REPLACE ";" ", " _cmake_old_config_files_text "${_cmake_old_config_files}")
-        message(STATUS "Old export file \"$ENV{DESTDIR}C:/Program Files/soundux/cmake/httplib/httplibTargets.cmake\" will be replaced.  Removing files [${_cmake_old_config_files_text}].")
+        message(STATUS "Old export file \"$ENV{DESTDIR}/opt/soundux/cmake/httplib/httplibTargets.cmake\" will be replaced.  Removing files [${_cmake_old_config_files_text}].")
         unset(_cmake_old_config_files_text)
         file(REMOVE ${_cmake_old_config_files})
       endif()
@@ -70,19 +70,13 @@ if(CMAKE_INSTALL_COMPONENT STREQUAL "Unspecified" OR NOT CMAKE_INSTALL_COMPONENT
     unset(_cmake_export_file_changed)
   endif()
   list(APPEND CMAKE_ABSOLUTE_DESTINATION_FILES
-   "C:/Program Files/soundux/cmake/httplib/httplibTargets.cmake")
+   "/opt/soundux/cmake/httplib/httplibTargets.cmake")
   if(CMAKE_WARN_ON_ABSOLUTE_INSTALL_DESTINATION)
     message(WARNING "ABSOLUTE path INSTALL DESTINATION : ${CMAKE_ABSOLUTE_DESTINATION_FILES}")
   endif()
   if(CMAKE_ERROR_ON_ABSOLUTE_INSTALL_DESTINATION)
     message(FATAL_ERROR "ABSOLUTE path INSTALL DESTINATION forbidden (by caller): ${CMAKE_ABSOLUTE_DESTINATION_FILES}")
   endif()
-  file(INSTALL DESTINATION "C:/Program Files/soundux/cmake/httplib" TYPE FILE FILES "C:/OSSProjects/Soundux/build-terminal/lib/cpp-httplib/CMakeFiles/Export/9c07a0d77ead426331d6d613911ba1e3/httplibTargets.cmake")
+  file(INSTALL DESTINATION "/opt/soundux/cmake/httplib" TYPE FILE FILES "C:/OSSProjects/Soundux/build-terminal/lib/cpp-httplib/CMakeFiles/Export/c28b2d443515dc984a19be1d00590d69/httplibTargets.cmake")
 endif()
 
-string(REPLACE ";" "\n" CMAKE_INSTALL_MANIFEST_CONTENT
-       "${CMAKE_INSTALL_MANIFEST_FILES}")
-if(CMAKE_INSTALL_LOCAL_ONLY)
-  file(WRITE "C:/OSSProjects/Soundux/build-terminal/lib/cpp-httplib/install_local_manifest.txt"
-     "${CMAKE_INSTALL_MANIFEST_CONTENT}")
-endif()

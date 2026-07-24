@@ -112,7 +112,7 @@
       <UseUtf8Encoding>Always</UseUtf8Encoding>
       <Message Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Building Custom Rule C:/OSSProjects/Soundux/src/ui/impl/webview/lib/webviewpp/CMakeLists.txt</Message>
       <Command Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">setlocal
-"C:\Program Files\CMake\bin\cmake.exe" -SC:/OSSProjects/Soundux -BC:/OSSProjects/Soundux/build-terminal --check-stamp-file C:/OSSProjects/Soundux/build-terminal/src/ui/impl/webview/lib/webviewpp/CMakeFiles/generate.stamp
+"C:\Program Files\Microsoft Visual Studio\2022\Community\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe" -SC:/OSSProjects/Soundux -BC:/OSSProjects/Soundux/build-terminal --check-stamp-file C:/OSSProjects/Soundux/build-terminal/src/ui/impl/webview/lib/webviewpp/CMakeFiles/generate.stamp
 if %errorlevel% neq 0 goto :cmEnd
 :cmEnd
 endlocal &amp; call :cmErrorLevel %errorlevel% &amp; goto :cmDone
@@ -125,7 +125,7 @@ if %errorlevel% neq 0 goto :VCEnd</Command>
       <LinkObjects Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">false</LinkObjects>
       <Message Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Building Custom Rule C:/OSSProjects/Soundux/src/ui/impl/webview/lib/webviewpp/CMakeLists.txt</Message>
       <Command Condition="'$(Configuration)|$(Platform)'=='Release|x64'">setlocal
-"C:\Program Files\CMake\bin\cmake.exe" -SC:/OSSProjects/Soundux -BC:/OSSProjects/Soundux/build-terminal --check-stamp-file C:/OSSProjects/Soundux/build-terminal/src/ui/impl/webview/lib/webviewpp/CMakeFiles/generate.stamp
+"C:\Program Files\Microsoft Visual Studio\2022\Community\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe" -SC:/OSSProjects/Soundux -BC:/OSSProjects/Soundux/build-terminal --check-stamp-file C:/OSSProjects/Soundux/build-terminal/src/ui/impl/webview/lib/webviewpp/CMakeFiles/generate.stamp
 if %errorlevel% neq 0 goto :cmEnd
 :cmEnd
 endlocal &amp; call :cmErrorLevel %errorlevel% &amp; goto :cmDone
@@ -138,7 +138,7 @@ if %errorlevel% neq 0 goto :VCEnd</Command>
       <LinkObjects Condition="'$(Configuration)|$(Platform)'=='Release|x64'">false</LinkObjects>
       <Message Condition="'$(Configuration)|$(Platform)'=='MinSizeRel|x64'">Building Custom Rule C:/OSSProjects/Soundux/src/ui/impl/webview/lib/webviewpp/CMakeLists.txt</Message>
       <Command Condition="'$(Configuration)|$(Platform)'=='MinSizeRel|x64'">setlocal
-"C:\Program Files\CMake\bin\cmake.exe" -SC:/OSSProjects/Soundux -BC:/OSSProjects/Soundux/build-terminal --check-stamp-file C:/OSSProjects/Soundux/build-terminal/src/ui/impl/webview/lib/webviewpp/CMakeFiles/generate.stamp
+"C:\Program Files\Microsoft Visual Studio\2022\Community\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe" -SC:/OSSProjects/Soundux -BC:/OSSProjects/Soundux/build-terminal --check-stamp-file C:/OSSProjects/Soundux/build-terminal/src/ui/impl/webview/lib/webviewpp/CMakeFiles/generate.stamp
 if %errorlevel% neq 0 goto :cmEnd
 :cmEnd
 endlocal &amp; call :cmErrorLevel %errorlevel% &amp; goto :cmDone
@@ -151,7 +151,7 @@ if %errorlevel% neq 0 goto :VCEnd</Command>
       <LinkObjects Condition="'$(Configuration)|$(Platform)'=='MinSizeRel|x64'">false</LinkObjects>
       <Message Condition="'$(Configuration)|$(Platform)'=='RelWithDebInfo|x64'">Building Custom Rule C:/OSSProjects/Soundux/src/ui/impl/webview/lib/webviewpp/CMakeLists.txt</Message>
       <Command Condition="'$(Configuration)|$(Platform)'=='RelWithDebInfo|x64'">setlocal
-"C:\Program Files\CMake\bin\cmake.exe" -SC:/OSSProjects/Soundux -BC:/OSSProjects/Soundux/build-terminal --check-stamp-file C:/OSSProjects/Soundux/build-terminal/src/ui/impl/webview/lib/webviewpp/CMakeFiles/generate.stamp
+"C:\Program Files\Microsoft Visual Studio\2022\Community\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe" -SC:/OSSProjects/Soundux -BC:/OSSProjects/Soundux/build-terminal --check-stamp-file C:/OSSProjects/Soundux/build-terminal/src/ui/impl/webview/lib/webviewpp/CMakeFiles/generate.stamp
 if %errorlevel% neq 0 goto :cmEnd
 :cmEnd
 endlocal &amp; call :cmErrorLevel %errorlevel% &amp; goto :cmDone
@@ -166,7 +166,6 @@ if %errorlevel% neq 0 goto :VCEnd</Command>
   </ItemGroup>
   <ItemGroup>
   </ItemGroup>
-  <ItemGroup />
   <ItemGroup>
     <ProjectReference Include="C:\OSSProjects\Soundux\build-terminal\ZERO_CHECK.vcxproj">
       <Project>{2E3A8274-EF9D-31D3-B306-83D49687FA32}</Project>

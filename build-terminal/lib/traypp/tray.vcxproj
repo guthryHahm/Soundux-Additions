@@ -82,23 +82,15 @@
       <AdditionalOptions>%(AdditionalOptions) /external:I "C:/OSSProjects/Soundux/lib/traypp/tray/include"</AdditionalOptions>
       <AssemblerListingLocation>$(IntDir)</AssemblerListingLocation>
       <BasicRuntimeChecks>EnableFastChecks</BasicRuntimeChecks>
-      <BufferSecurityCheck></BufferSecurityCheck>
-      <CallingConvention></CallingConvention>
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
       <ExceptionHandling>Sync</ExceptionHandling>
       <ExternalWarningLevel>TurnOffAllWarnings</ExternalWarningLevel>
-      <FloatingPointModel></FloatingPointModel>
-      <ForceConformanceInForLoopScope></ForceConformanceInForLoopScope>
       <InlineFunctionExpansion>Disabled</InlineFunctionExpansion>
       <LanguageStandard>stdcpp17</LanguageStandard>
-      <MinimalRebuild></MinimalRebuild>
       <Optimization>Disabled</Optimization>
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
-      <RemoveUnreferencedCodeData></RemoveUnreferencedCodeData>
       <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
       <RuntimeTypeInfo>true</RuntimeTypeInfo>
-      <SupportJustMyCode></SupportJustMyCode>
-      <TreatWChar_tAsBuiltInType></TreatWChar_tAsBuiltInType>
       <UseFullPaths>false</UseFullPaths>
       <WarningLevel>Level3</WarningLevel>
       <PreprocessorDefinitions>%(PreprocessorDefinitions);WIN32;_WINDOWS;CMAKE_INTDIR="Debug"</PreprocessorDefinitions>
@@ -125,23 +117,14 @@
     <ClCompile>
       <AdditionalOptions>%(AdditionalOptions) /external:I "C:/OSSProjects/Soundux/lib/traypp/tray/include"</AdditionalOptions>
       <AssemblerListingLocation>$(IntDir)</AssemblerListingLocation>
-      <BasicRuntimeChecks>Default</BasicRuntimeChecks>
-      <BufferSecurityCheck></BufferSecurityCheck>
-      <CallingConvention></CallingConvention>
       <ExceptionHandling>Sync</ExceptionHandling>
       <ExternalWarningLevel>TurnOffAllWarnings</ExternalWarningLevel>
-      <FloatingPointModel></FloatingPointModel>
-      <ForceConformanceInForLoopScope></ForceConformanceInForLoopScope>
       <InlineFunctionExpansion>AnySuitable</InlineFunctionExpansion>
       <LanguageStandard>stdcpp17</LanguageStandard>
-      <MinimalRebuild></MinimalRebuild>
       <Optimization>MaxSpeed</Optimization>
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
-      <RemoveUnreferencedCodeData></RemoveUnreferencedCodeData>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
       <RuntimeTypeInfo>true</RuntimeTypeInfo>
-      <SupportJustMyCode></SupportJustMyCode>
-      <TreatWChar_tAsBuiltInType></TreatWChar_tAsBuiltInType>
       <UseFullPaths>false</UseFullPaths>
       <WarningLevel>Level3</WarningLevel>
       <PreprocessorDefinitions>%(PreprocessorDefinitions);WIN32;_WINDOWS;NDEBUG;CMAKE_INTDIR="Release"</PreprocessorDefinitions>
@@ -170,23 +153,14 @@
     <ClCompile>
       <AdditionalOptions>%(AdditionalOptions) /external:I "C:/OSSProjects/Soundux/lib/traypp/tray/include"</AdditionalOptions>
       <AssemblerListingLocation>$(IntDir)</AssemblerListingLocation>
-      <BasicRuntimeChecks>Default</BasicRuntimeChecks>
-      <BufferSecurityCheck></BufferSecurityCheck>
-      <CallingConvention></CallingConvention>
       <ExceptionHandling>Sync</ExceptionHandling>
       <ExternalWarningLevel>TurnOffAllWarnings</ExternalWarningLevel>
-      <FloatingPointModel></FloatingPointModel>
-      <ForceConformanceInForLoopScope></ForceConformanceInForLoopScope>
       <InlineFunctionExpansion>OnlyExplicitInline</InlineFunctionExpansion>
       <LanguageStandard>stdcpp17</LanguageStandard>
-      <MinimalRebuild></MinimalRebuild>
       <Optimization>MinSpace</Optimization>
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
-      <RemoveUnreferencedCodeData></RemoveUnreferencedCodeData>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
       <RuntimeTypeInfo>true</RuntimeTypeInfo>
-      <SupportJustMyCode></SupportJustMyCode>
-      <TreatWChar_tAsBuiltInType></TreatWChar_tAsBuiltInType>
       <UseFullPaths>false</UseFullPaths>
       <WarningLevel>Level3</WarningLevel>
       <PreprocessorDefinitions>%(PreprocessorDefinitions);WIN32;_WINDOWS;NDEBUG;CMAKE_INTDIR="MinSizeRel"</PreprocessorDefinitions>
@@ -215,24 +189,15 @@
     <ClCompile>
       <AdditionalOptions>%(AdditionalOptions) /external:I "C:/OSSProjects/Soundux/lib/traypp/tray/include"</AdditionalOptions>
       <AssemblerListingLocation>$(IntDir)</AssemblerListingLocation>
-      <BasicRuntimeChecks>Default</BasicRuntimeChecks>
-      <BufferSecurityCheck></BufferSecurityCheck>
-      <CallingConvention></CallingConvention>
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
       <ExceptionHandling>Sync</ExceptionHandling>
       <ExternalWarningLevel>TurnOffAllWarnings</ExternalWarningLevel>
-      <FloatingPointModel></FloatingPointModel>
-      <ForceConformanceInForLoopScope></ForceConformanceInForLoopScope>
       <InlineFunctionExpansion>OnlyExplicitInline</InlineFunctionExpansion>
       <LanguageStandard>stdcpp17</LanguageStandard>
-      <MinimalRebuild></MinimalRebuild>
       <Optimization>MaxSpeed</Optimization>
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
-      <RemoveUnreferencedCodeData></RemoveUnreferencedCodeData>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
       <RuntimeTypeInfo>true</RuntimeTypeInfo>
-      <SupportJustMyCode></SupportJustMyCode>
-      <TreatWChar_tAsBuiltInType></TreatWChar_tAsBuiltInType>
       <UseFullPaths>false</UseFullPaths>
       <WarningLevel>Level3</WarningLevel>
       <PreprocessorDefinitions>%(PreprocessorDefinitions);WIN32;_WINDOWS;NDEBUG;CMAKE_INTDIR="RelWithDebInfo"</PreprocessorDefinitions>
@@ -260,7 +225,7 @@
       <UseUtf8Encoding>Always</UseUtf8Encoding>
       <Message Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Building Custom Rule C:/OSSProjects/Soundux/lib/traypp/CMakeLists.txt</Message>
       <Command Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">setlocal
-"C:\Program Files\CMake\bin\cmake.exe" -SC:/OSSProjects/Soundux -BC:/OSSProjects/Soundux/build-terminal --check-stamp-file C:/OSSProjects/Soundux/build-terminal/lib/traypp/CMakeFiles/generate.stamp
+"C:\Program Files\Microsoft Visual Studio\2022\Community\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe" -SC:/OSSProjects/Soundux -BC:/OSSProjects/Soundux/build-terminal --check-stamp-file C:/OSSProjects/Soundux/build-terminal/lib/traypp/CMakeFiles/generate.stamp
 if %errorlevel% neq 0 goto :cmEnd
 :cmEnd
 endlocal &amp; call :cmErrorLevel %errorlevel% &amp; goto :cmDone
@@ -273,7 +238,7 @@ if %errorlevel% neq 0 goto :VCEnd</Command>
       <LinkObjects Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">false</LinkObjects>
       <Message Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Building Custom Rule C:/OSSProjects/Soundux/lib/traypp/CMakeLists.txt</Message>
       <Command Condition="'$(Configuration)|$(Platform)'=='Release|x64'">setlocal
-"C:\Program Files\CMake\bin\cmake.exe" -SC:/OSSProjects/Soundux -BC:/OSSProjects/Soundux/build-terminal --check-stamp-file C:/OSSProjects/Soundux/build-terminal/lib/traypp/CMakeFiles/generate.stamp
+"C:\Program Files\Microsoft Visual Studio\2022\Community\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe" -SC:/OSSProjects/Soundux -BC:/OSSProjects/Soundux/build-terminal --check-stamp-file C:/OSSProjects/Soundux/build-terminal/lib/traypp/CMakeFiles/generate.stamp
 if %errorlevel% neq 0 goto :cmEnd
 :cmEnd
 endlocal &amp; call :cmErrorLevel %errorlevel% &amp; goto :cmDone
@@ -286,7 +251,7 @@ if %errorlevel% neq 0 goto :VCEnd</Command>
       <LinkObjects Condition="'$(Configuration)|$(Platform)'=='Release|x64'">false</LinkObjects>
       <Message Condition="'$(Configuration)|$(Platform)'=='MinSizeRel|x64'">Building Custom Rule C:/OSSProjects/Soundux/lib/traypp/CMakeLists.txt</Message>
       <Command Condition="'$(Configuration)|$(Platform)'=='MinSizeRel|x64'">setlocal
-"C:\Program Files\CMake\bin\cmake.exe" -SC:/OSSProjects/Soundux -BC:/OSSProjects/Soundux/build-terminal --check-stamp-file C:/OSSProjects/Soundux/build-terminal/lib/traypp/CMakeFiles/generate.stamp
+"C:\Program Files\Microsoft Visual Studio\2022\Community\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe" -SC:/OSSProjects/Soundux -BC:/OSSProjects/Soundux/build-terminal --check-stamp-file C:/OSSProjects/Soundux/build-terminal/lib/traypp/CMakeFiles/generate.stamp
 if %errorlevel% neq 0 goto :cmEnd
 :cmEnd
 endlocal &amp; call :cmErrorLevel %errorlevel% &amp; goto :cmDone
@@ -299,7 +264,7 @@ if %errorlevel% neq 0 goto :VCEnd</Command>
       <LinkObjects Condition="'$(Configuration)|$(Platform)'=='MinSizeRel|x64'">false</LinkObjects>
       <Message Condition="'$(Configuration)|$(Platform)'=='RelWithDebInfo|x64'">Building Custom Rule C:/OSSProjects/Soundux/lib/traypp/CMakeLists.txt</Message>
       <Command Condition="'$(Configuration)|$(Platform)'=='RelWithDebInfo|x64'">setlocal
-"C:\Program Files\CMake\bin\cmake.exe" -SC:/OSSProjects/Soundux -BC:/OSSProjects/Soundux/build-terminal --check-stamp-file C:/OSSProjects/Soundux/build-terminal/lib/traypp/CMakeFiles/generate.stamp
+"C:\Program Files\Microsoft Visual Studio\2022\Community\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe" -SC:/OSSProjects/Soundux -BC:/OSSProjects/Soundux/build-terminal --check-stamp-file C:/OSSProjects/Soundux/build-terminal/lib/traypp/CMakeFiles/generate.stamp
 if %errorlevel% neq 0 goto :cmEnd
 :cmEnd
 endlocal &amp; call :cmErrorLevel %errorlevel% &amp; goto :cmDone
@@ -323,26 +288,25 @@ if %errorlevel% neq 0 goto :VCEnd</Command>
     <ClCompile Include="C:\OSSProjects\Soundux\lib\traypp\tray\src\components\toggle.cpp" />
     <ClCompile Include="C:\OSSProjects\Soundux\lib\traypp\tray\src\core\entry.cpp" />
     <ClCompile Include="C:\OSSProjects\Soundux\lib\traypp\tray\src\core\linux\icon.cpp">
-      <ObjectFileName>$(IntDir)tray/src/core/linux/icon.cpp.obj</ObjectFileName>
+      <ObjectFileName>$(IntDir)/tray/src/core/linux/icon.cpp.obj</ObjectFileName>
     </ClCompile>
     <ClCompile Include="C:\OSSProjects\Soundux\lib\traypp\tray\src\core\linux\image.cpp">
-      <ObjectFileName>$(IntDir)tray/src/core/linux/image.cpp.obj</ObjectFileName>
+      <ObjectFileName>$(IntDir)/tray/src/core/linux/image.cpp.obj</ObjectFileName>
     </ClCompile>
     <ClCompile Include="C:\OSSProjects\Soundux\lib\traypp\tray\src\core\linux\tray.cpp">
-      <ObjectFileName>$(IntDir)tray/src/core/linux/tray.cpp.obj</ObjectFileName>
+      <ObjectFileName>$(IntDir)/tray/src/core/linux/tray.cpp.obj</ObjectFileName>
     </ClCompile>
     <ClCompile Include="C:\OSSProjects\Soundux\lib\traypp\tray\src\core\traybase.cpp" />
     <ClCompile Include="C:\OSSProjects\Soundux\lib\traypp\tray\src\core\windows\icon.cpp">
-      <ObjectFileName>$(IntDir)tray/src/core/windows/icon.cpp.obj</ObjectFileName>
+      <ObjectFileName>$(IntDir)/tray/src/core/windows/icon.cpp.obj</ObjectFileName>
     </ClCompile>
     <ClCompile Include="C:\OSSProjects\Soundux\lib\traypp\tray\src\core\windows\image.cpp">
-      <ObjectFileName>$(IntDir)tray/src/core/windows/image.cpp.obj</ObjectFileName>
+      <ObjectFileName>$(IntDir)/tray/src/core/windows/image.cpp.obj</ObjectFileName>
     </ClCompile>
     <ClCompile Include="C:\OSSProjects\Soundux\lib\traypp\tray\src\core\windows\tray.cpp">
-      <ObjectFileName>$(IntDir)tray/src/core/windows/tray.cpp.obj</ObjectFileName>
+      <ObjectFileName>$(IntDir)/tray/src/core/windows/tray.cpp.obj</ObjectFileName>
     </ClCompile>
   </ItemGroup>
-  <ItemGroup />
   <ItemGroup>
     <ProjectReference Include="C:\OSSProjects\Soundux\build-terminal\ZERO_CHECK.vcxproj">
       <Project>{2E3A8274-EF9D-31D3-B306-83D49687FA32}</Project>
