@@ -21,6 +21,13 @@ namespace Soundux
             std::string name;
             bool isDefault;
         };
+        struct AudioMixer
+        {
+            AudioDevice playbackDevice;
+            ma_device device{};
+            std::atomic<bool> initialized = false;
+            std::atomic<bool> started = false;
+        };
         struct PlayingSound
         {
             AudioDevice playbackDevice;
@@ -29,6 +36,7 @@ namespace Soundux
             {
                 std::atomic<ma_device *> device;
                 std::atomic<ma_decoder *> decoder;
+                std::atomic<AudioMixer *> mixer;
             } raw;
 
             std::uint64_t length = 0;
@@ -56,12 +64,15 @@ namespace Soundux
         class Audio
         {
             sxl::var_guard<std::map<std::uint32_t, std::shared_ptr<PlayingSound>>, std::recursive_mutex> playingSounds;
+            sxl::var_guard<std::map<std::string, std::shared_ptr<AudioMixer>>, std::recursive_mutex> mixers;
 
             void onFinished(PlayingSound);
             void onSoundSeeked(PlayingSound *, std::uint64_t);
             void onSoundProgressed(PlayingSound *, std::uint64_t);
 
             static void data_callback(ma_device *device, void *output, const void *input, std::uint32_t frameCount);
+            static void mixer_callback(ma_device *device, void *output, const void *input, std::uint32_t frameCount);
+            std::optional<std::shared_ptr<AudioMixer>> getMixer(const AudioDevice &);
 
           public:
             std::optional<PlayingSound> pause(const std::uint32_t &);
