@@ -1,0 +1,6 @@
+# CMake generation dependency list for this directory.
+C:/OSSProjects/Soundux/lib/backward-cpp/BackwardConfig.cmake
+C:/OSSProjects/Soundux/lib/backward-cpp/CMakeLists.txt
+C:/Program Files/CMake/share/cmake-4.3/Modules/FindPackageHandleStandardArgs.cmake
+C:/Program Files/CMake/share/cmake-4.3/Modules/FindPackageMessage.cmake
+C:/Program Files/CMake/share/cmake-4.3/Modules/GNUInstallDirs.cmake

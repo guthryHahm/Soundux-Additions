@@ -1,0 +1,17 @@
+{
+	"InstallScripts" : 
+	[
+		"C:/OSSProjects/Soundux/build-vs/cmake_install.cmake",
+		"C:/OSSProjects/Soundux/build-vs/src/ui/impl/webview/lib/webviewpp/cmake_install.cmake",
+		"C:/OSSProjects/Soundux/build-vs/lib/nativefiledialog-extended/cmake_install.cmake",
+		"C:/OSSProjects/Soundux/build-vs/lib/nativefiledialog-extended/src/cmake_install.cmake",
+		"C:/OSSProjects/Soundux/build-vs/lib/tiny-process-library/cmake_install.cmake",
+		"C:/OSSProjects/Soundux/build-vs/lib/backward-cpp/cmake_install.cmake",
+		"C:/OSSProjects/Soundux/build-vs/lib/traypp/cmake_install.cmake",
+		"C:/OSSProjects/Soundux/build-vs/lib/guardpp/cmake_install.cmake",
+		"C:/OSSProjects/Soundux/build-vs/_deps/expected-build/cmake_install.cmake",
+		"C:/OSSProjects/Soundux/build-vs/lib/lockpp/cmake_install.cmake",
+		"C:/OSSProjects/Soundux/build-vs/lib/cpp-httplib/cmake_install.cmake"
+	],
+	"Parallel" : false
+}

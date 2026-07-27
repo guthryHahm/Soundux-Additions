@@ -120,8 +120,11 @@ namespace Soundux::Objects
         webview->expose(Webview::Function("repeatSound",
                                           [this](std::uint32_t id, bool repeat) { return repeatSound(id, repeat); }));
         webview->expose(Webview::Function("stopSounds", [this]() { stopSounds(); }));
-        webview->expose(Webview::Function("changeSettings",
-                                          [this](const Settings &newSettings) { return changeSettings(newSettings); }));
+        webview->expose(Webview::Function("changeSettings", [this](const nlohmann::json &newSettingsJson) {
+            auto newSettings = Globals::gSettings;
+            newSettingsJson.get_to(newSettings);
+            return changeSettings(newSettings);
+        }));
         webview->expose(Webview::Function("requestHotkey", [](bool state) { Globals::gHotKeys.shouldNotify(state); }));
         webview->expose(Webview::Function(
             "setHotkey", [this](std::uint32_t id, const std::vector<int> &keys) { return setHotkey(id, keys); }));

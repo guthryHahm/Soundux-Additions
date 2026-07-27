@@ -1,0 +1,502 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" ToolsVersion="17.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <PreferredToolArchitecture>x64</PreferredToolArchitecture>
+  </PropertyGroup>
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="MinSizeRel|x64">
+      <Configuration>MinSizeRel</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="RelWithDebInfo|x64">
+      <Configuration>RelWithDebInfo</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{C1F71769-9E0C-3865-BF9A-4A5D2D5FFAD6}</ProjectGuid>
+    <Keyword>Win32Proj</Keyword>
+    <VcpkgEnabled>false</VcpkgEnabled>
+    <WindowsTargetPlatformVersion>10.0.22621.0</WindowsTargetPlatformVersion>
+    <Platform>x64</Platform>
+    <ProjectName>soundux</ProjectName>
+    <VCProjectUpgraderObjectName>NoUpgrade</VCProjectUpgraderObjectName>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <CharacterSet>Unicode</CharacterSet>
+    <PlatformToolset>v143</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <CharacterSet>Unicode</CharacterSet>
+    <PlatformToolset>v143</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='MinSizeRel|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <CharacterSet>Unicode</CharacterSet>
+    <PlatformToolset>v143</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='RelWithDebInfo|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <CharacterSet>Unicode</CharacterSet>
+    <PlatformToolset>v143</PlatformToolset>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings">
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets">
+    <Import Project="do_not_import_user.props" Condition="exists('do_not_import_user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <PropertyGroup>
+    <_ProjectFileVersion>10.0.20506.1</_ProjectFileVersion>
+    <OutDir Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">C:\OSSProjects\Soundux\build-vs\Debug\</OutDir>
+    <IntDir Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">soundux.dir\Debug\</IntDir>
+    <TargetName Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">soundux</TargetName>
+    <TargetExt Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">.exe</TargetExt>
+    <LinkIncremental Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</LinkIncremental>
+    <GenerateManifest Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</GenerateManifest>
+    <OutDir Condition="'$(Configuration)|$(Platform)'=='Release|x64'">C:\OSSProjects\Soundux\build-vs\Release\</OutDir>
+    <IntDir Condition="'$(Configuration)|$(Platform)'=='Release|x64'">soundux.dir\Release\</IntDir>
+    <TargetName Condition="'$(Configuration)|$(Platform)'=='Release|x64'">soundux</TargetName>
+    <TargetExt Condition="'$(Configuration)|$(Platform)'=='Release|x64'">.exe</TargetExt>
+    <LinkIncremental Condition="'$(Configuration)|$(Platform)'=='Release|x64'">false</LinkIncremental>
+    <GenerateManifest Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</GenerateManifest>
+    <OutDir Condition="'$(Configuration)|$(Platform)'=='MinSizeRel|x64'">C:\OSSProjects\Soundux\build-vs\MinSizeRel\</OutDir>
+    <IntDir Condition="'$(Configuration)|$(Platform)'=='MinSizeRel|x64'">soundux.dir\MinSizeRel\</IntDir>
+    <TargetName Condition="'$(Configuration)|$(Platform)'=='MinSizeRel|x64'">soundux</TargetName>
+    <TargetExt Condition="'$(Configuration)|$(Platform)'=='MinSizeRel|x64'">.exe</TargetExt>
+    <LinkIncremental Condition="'$(Configuration)|$(Platform)'=='MinSizeRel|x64'">false</LinkIncremental>
+    <GenerateManifest Condition="'$(Configuration)|$(Platform)'=='MinSizeRel|x64'">true</GenerateManifest>
+    <OutDir Condition="'$(Configuration)|$(Platform)'=='RelWithDebInfo|x64'">C:\OSSProjects\Soundux\build-vs\RelWithDebInfo\</OutDir>
+    <IntDir Condition="'$(Configuration)|$(Platform)'=='RelWithDebInfo|x64'">soundux.dir\RelWithDebInfo\</IntDir>
+    <TargetName Condition="'$(Configuration)|$(Platform)'=='RelWithDebInfo|x64'">soundux</TargetName>
+    <TargetExt Condition="'$(Configuration)|$(Platform)'=='RelWithDebInfo|x64'">.exe</TargetExt>
+    <LinkIncremental Condition="'$(Configuration)|$(Platform)'=='RelWithDebInfo|x64'">true</LinkIncremental>
+    <GenerateManifest Condition="'$(Configuration)|$(Platform)'=='RelWithDebInfo|x64'">true</GenerateManifest>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <ClCompile>
+      <AdditionalIncludeDirectories>C:\OSSProjects\Soundux\lib\backward-cpp;C:\OSSProjects\Soundux\lib\nativefiledialog-extended\src\include;C:\OSSProjects\Soundux\lib\tiny-process-library;C:\OSSProjects\Soundux\lib\guardpp\include;C:\OSSProjects\Soundux\build-vs\_deps\expected-src\include;C:\OSSProjects\Soundux\lib\lockpp\lock\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalOptions>%(AdditionalOptions) /external:I "C:/OSSProjects/Soundux/src" /external:I "C:/OSSProjects/Soundux/lib/miniaudio" /external:I "C:/OSSProjects/Soundux/lib/semver/include" /external:I "C:/OSSProjects/Soundux/lib/fancypp/include" /external:I "C:/OSSProjects/Soundux/lib/json/single_include" /external:I "C:/OSSProjects/Soundux/lib/cpp-httplib" /external:I "C:/OSSProjects/Soundux/build-vs/packages/Microsoft.Web.WebView2/build/native/include" /external:I "C:/OSSProjects/Soundux/build-vs/packages/Microsoft.Windows.ImplementationLibrary/include" /external:I "C:/OSSProjects/Soundux/src/ui/impl/webview/lib/webviewpp/webview/include" /external:I "C:/OSSProjects/Soundux/src/ui/impl/webview/lib/webviewpp/lib/json/single_include/nlohmann" /external:I "C:/OSSProjects/Soundux/lib/traypp/tray/include" /external:I "C:/vcpkg/installed/x64-windows-static/include"</AdditionalOptions>
+      <AssemblerListingLocation>$(IntDir)</AssemblerListingLocation>
+      <BasicRuntimeChecks>EnableFastChecks</BasicRuntimeChecks>
+      <BufferSecurityCheck></BufferSecurityCheck>
+      <CallingConvention></CallingConvention>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+      <ExceptionHandling>Sync</ExceptionHandling>
+      <ExternalWarningLevel>TurnOffAllWarnings</ExternalWarningLevel>
+      <FloatingPointModel></FloatingPointModel>
+      <ForceConformanceInForLoopScope></ForceConformanceInForLoopScope>
+      <InlineFunctionExpansion>Disabled</InlineFunctionExpansion>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <MinimalRebuild></MinimalRebuild>
+      <Optimization>Disabled</Optimization>
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <RemoveUnreferencedCodeData></RemoveUnreferencedCodeData>
+      <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
+      <RuntimeTypeInfo>true</RuntimeTypeInfo>
+      <SupportJustMyCode></SupportJustMyCode>
+      <TreatWChar_tAsBuiltInType></TreatWChar_tAsBuiltInType>
+      <UseFullPaths>false</UseFullPaths>
+      <WarningLevel>Level4</WarningLevel>
+      <PreprocessorDefinitions>%(PreprocessorDefinitions);WIN32;_WINDOWS;WIN32_LEAN_AND_MEAN=1;SOUNDUX_VERSION="0.2.8";WNCK_I_KNOW_THIS_IS_UNSTABLE=1;_CRT_SECURE_NO_WARNINGS=1;_SILENCE_ALL_CXX17_DEPRECATION_WARNINGS=1;_UNICODE=1;BACKWARD_HAS_UNWIND=1;BACKWARD_HAS_LIBUNWIND=0;BACKWARD_HAS_BACKTRACE=0;BACKWARD_HAS_BACKTRACE_SYMBOL=1;BACKWARD_HAS_DW=0;BACKWARD_HAS_BFD=0;BACKWARD_HAS_DWARF=0;CPPHTTPLIB_OPENSSL_SUPPORT;CMAKE_INTDIR="Debug"</PreprocessorDefinitions>
+      <ObjectFileName>$(IntDir)</ObjectFileName>
+      <ScanSourceForModuleDependencies>false</ScanSourceForModuleDependencies>
+    </ClCompile>
+    <ResourceCompile>
+      <PreprocessorDefinitions>%(PreprocessorDefinitions);WIN32;_DEBUG;_WINDOWS;WIN32_LEAN_AND_MEAN=1;SOUNDUX_VERSION=\"0.2.8\";WNCK_I_KNOW_THIS_IS_UNSTABLE=1;_CRT_SECURE_NO_WARNINGS=1;_SILENCE_ALL_CXX17_DEPRECATION_WARNINGS=1;_UNICODE=1;BACKWARD_HAS_UNWIND=1;BACKWARD_HAS_LIBUNWIND=0;BACKWARD_HAS_BACKTRACE=0;BACKWARD_HAS_BACKTRACE_SYMBOL=1;BACKWARD_HAS_DW=0;BACKWARD_HAS_BFD=0;BACKWARD_HAS_DWARF=0;CPPHTTPLIB_OPENSSL_SUPPORT;CMAKE_INTDIR=\"Debug\"</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>C:\OSSProjects\Soundux\lib\backward-cpp;C:\OSSProjects\Soundux\lib\nativefiledialog-extended\src\include;C:\OSSProjects\Soundux\lib\tiny-process-library;C:\OSSProjects\Soundux\lib\guardpp\include;C:\OSSProjects\Soundux\build-vs\_deps\expected-src\include;C:\OSSProjects\Soundux\lib\lockpp\lock\include;C:\OSSProjects\Soundux\src;C:\OSSProjects\Soundux\lib\miniaudio;C:\OSSProjects\Soundux\lib\semver\include;C:\OSSProjects\Soundux\lib\fancypp\include;C:\OSSProjects\Soundux\lib\json\single_include;C:\OSSProjects\Soundux\lib\cpp-httplib;C:\OSSProjects\Soundux\build-vs\packages\Microsoft.Web.WebView2\build\native\include;C:\OSSProjects\Soundux\build-vs\packages\Microsoft.Windows.ImplementationLibrary\include;C:\OSSProjects\Soundux\src\ui\impl\webview\lib\webviewpp\webview\include;C:\OSSProjects\Soundux\src\ui\impl\webview\lib\webviewpp\lib\json\single_include\nlohmann;C:\OSSProjects\Soundux\lib\traypp\tray\include;C:\vcpkg\installed\x64-windows-static\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ResourceCompile>
+    <Midl>
+      <AdditionalIncludeDirectories>C:\OSSProjects\Soundux\lib\backward-cpp;C:\OSSProjects\Soundux\lib\nativefiledialog-extended\src\include;C:\OSSProjects\Soundux\lib\tiny-process-library;C:\OSSProjects\Soundux\lib\guardpp\include;C:\OSSProjects\Soundux\build-vs\_deps\expected-src\include;C:\OSSProjects\Soundux\lib\lockpp\lock\include;C:\OSSProjects\Soundux\src;C:\OSSProjects\Soundux\lib\miniaudio;C:\OSSProjects\Soundux\lib\semver\include;C:\OSSProjects\Soundux\lib\fancypp\include;C:\OSSProjects\Soundux\lib\json\single_include;C:\OSSProjects\Soundux\lib\cpp-httplib;C:\OSSProjects\Soundux\build-vs\packages\Microsoft.Web.WebView2\build\native\include;C:\OSSProjects\Soundux\build-vs\packages\Microsoft.Windows.ImplementationLibrary\include;C:\OSSProjects\Soundux\src\ui\impl\webview\lib\webviewpp\webview\include;C:\OSSProjects\Soundux\src\ui\impl\webview\lib\webviewpp\lib\json\single_include\nlohmann;C:\OSSProjects\Soundux\lib\traypp\tray\include;C:\vcpkg\installed\x64-windows-static\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <OutputDirectory>$(ProjectDir)/$(IntDir)</OutputDirectory>
+      <HeaderFileName>%(Filename).h</HeaderFileName>
+      <TypeLibraryName>%(Filename).tlb</TypeLibraryName>
+      <InterfaceIdentifierFileName>%(Filename)_i.c</InterfaceIdentifierFileName>
+      <ProxyFileName>%(Filename)_p.c</ProxyFileName>
+    </Midl>
+    <PostBuildEvent>
+      <Message></Message>
+      <Command>setlocal
+C:\vcpkg\vcpkg.exe z-applocal --target-binary=C:/OSSProjects/Soundux/build-vs/Debug/soundux.exe --installed-bin-dir=C:/vcpkg/installed/x64-windows-static/debug/bin
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal &amp; call :cmErrorLevel %errorlevel% &amp; goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd</Command>
+    </PostBuildEvent>
+    <Link>
+      <AdditionalDependencies>dbghelp.lib;psapi.lib;src\ui\impl\webview\lib\webviewpp\Debug\webview.lib;lib\nativefiledialog-extended\src\Debug\nfd.lib;lib\tiny-process-library\Debug\tiny-process-library.lib;lib\traypp\Debug\tray.lib;lib\guardpp\Debug\guardpp.lib;Version.lib;Shlwapi.lib;packages\Microsoft.Web.WebView2\build\native\x64\WebView2LoaderStatic.lib;cryptui.lib;C:\vcpkg\installed\x64-windows-static\debug\lib\libssl.lib;C:\vcpkg\installed\x64-windows-static\debug\lib\libcrypto.lib;ws2_32.lib;crypt32.lib;kernel32.lib;user32.lib;gdi32.lib;winspool.lib;shell32.lib;ole32.lib;oleaut32.lib;uuid.lib;comdlg32.lib;advapi32.lib</AdditionalDependencies>
+      <AdditionalLibraryDirectories>%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalOptions>%(AdditionalOptions) /machine:x64</AdditionalOptions>
+      <DataExecutionPrevention></DataExecutionPrevention>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <IgnoreSpecificDefaultLibraries>%(IgnoreSpecificDefaultLibraries)</IgnoreSpecificDefaultLibraries>
+      <ImageHasSafeExceptionHandlers></ImageHasSafeExceptionHandlers>
+      <ImportLibrary>C:/OSSProjects/Soundux/build-vs/Debug/soundux.lib</ImportLibrary>
+      <LinkErrorReporting></LinkErrorReporting>
+      <ProgramDataBaseFile>C:/OSSProjects/Soundux/build-vs/Debug/soundux.pdb</ProgramDataBaseFile>
+      <RandomizedBaseAddress></RandomizedBaseAddress>
+      <SubSystem>Windows</SubSystem>
+      <Version>0.2</Version>
+    </Link>
+    <ProjectReference>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
+    </ProjectReference>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <ClCompile>
+      <AdditionalIncludeDirectories>C:\OSSProjects\Soundux\lib\backward-cpp;C:\OSSProjects\Soundux\lib\nativefiledialog-extended\src\include;C:\OSSProjects\Soundux\lib\tiny-process-library;C:\OSSProjects\Soundux\lib\guardpp\include;C:\OSSProjects\Soundux\build-vs\_deps\expected-src\include;C:\OSSProjects\Soundux\lib\lockpp\lock\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalOptions>%(AdditionalOptions) /external:I "C:/OSSProjects/Soundux/src" /external:I "C:/OSSProjects/Soundux/lib/miniaudio" /external:I "C:/OSSProjects/Soundux/lib/semver/include" /external:I "C:/OSSProjects/Soundux/lib/fancypp/include" /external:I "C:/OSSProjects/Soundux/lib/json/single_include" /external:I "C:/OSSProjects/Soundux/lib/cpp-httplib" /external:I "C:/OSSProjects/Soundux/build-vs/packages/Microsoft.Web.WebView2/build/native/include" /external:I "C:/OSSProjects/Soundux/build-vs/packages/Microsoft.Windows.ImplementationLibrary/include" /external:I "C:/OSSProjects/Soundux/src/ui/impl/webview/lib/webviewpp/webview/include" /external:I "C:/OSSProjects/Soundux/src/ui/impl/webview/lib/webviewpp/lib/json/single_include/nlohmann" /external:I "C:/OSSProjects/Soundux/lib/traypp/tray/include" /external:I "C:/vcpkg/installed/x64-windows-static/include"</AdditionalOptions>
+      <AssemblerListingLocation>$(IntDir)</AssemblerListingLocation>
+      <BasicRuntimeChecks>Default</BasicRuntimeChecks>
+      <BufferSecurityCheck></BufferSecurityCheck>
+      <CallingConvention></CallingConvention>
+      <ExceptionHandling>Sync</ExceptionHandling>
+      <ExternalWarningLevel>TurnOffAllWarnings</ExternalWarningLevel>
+      <FloatingPointModel></FloatingPointModel>
+      <ForceConformanceInForLoopScope></ForceConformanceInForLoopScope>
+      <InlineFunctionExpansion>AnySuitable</InlineFunctionExpansion>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <MinimalRebuild></MinimalRebuild>
+      <Optimization>MaxSpeed</Optimization>
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <RemoveUnreferencedCodeData></RemoveUnreferencedCodeData>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+      <RuntimeTypeInfo>true</RuntimeTypeInfo>
+      <SupportJustMyCode></SupportJustMyCode>
+      <TreatWChar_tAsBuiltInType></TreatWChar_tAsBuiltInType>
+      <UseFullPaths>false</UseFullPaths>
+      <WarningLevel>Level4</WarningLevel>
+      <PreprocessorDefinitions>%(PreprocessorDefinitions);WIN32;_WINDOWS;NDEBUG;WIN32_LEAN_AND_MEAN=1;SOUNDUX_VERSION="0.2.8";WNCK_I_KNOW_THIS_IS_UNSTABLE=1;_CRT_SECURE_NO_WARNINGS=1;_SILENCE_ALL_CXX17_DEPRECATION_WARNINGS=1;_UNICODE=1;BACKWARD_HAS_UNWIND=1;BACKWARD_HAS_LIBUNWIND=0;BACKWARD_HAS_BACKTRACE=0;BACKWARD_HAS_BACKTRACE_SYMBOL=1;BACKWARD_HAS_DW=0;BACKWARD_HAS_BFD=0;BACKWARD_HAS_DWARF=0;CPPHTTPLIB_OPENSSL_SUPPORT;CMAKE_INTDIR="Release"</PreprocessorDefinitions>
+      <ObjectFileName>$(IntDir)</ObjectFileName>
+      <DebugInformationFormat>
+      </DebugInformationFormat>
+      <ScanSourceForModuleDependencies>false</ScanSourceForModuleDependencies>
+    </ClCompile>
+    <ResourceCompile>
+      <PreprocessorDefinitions>%(PreprocessorDefinitions);WIN32;_WINDOWS;NDEBUG;WIN32_LEAN_AND_MEAN=1;SOUNDUX_VERSION=\"0.2.8\";WNCK_I_KNOW_THIS_IS_UNSTABLE=1;_CRT_SECURE_NO_WARNINGS=1;_SILENCE_ALL_CXX17_DEPRECATION_WARNINGS=1;_UNICODE=1;BACKWARD_HAS_UNWIND=1;BACKWARD_HAS_LIBUNWIND=0;BACKWARD_HAS_BACKTRACE=0;BACKWARD_HAS_BACKTRACE_SYMBOL=1;BACKWARD_HAS_DW=0;BACKWARD_HAS_BFD=0;BACKWARD_HAS_DWARF=0;CPPHTTPLIB_OPENSSL_SUPPORT;CMAKE_INTDIR=\"Release\"</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>C:\OSSProjects\Soundux\lib\backward-cpp;C:\OSSProjects\Soundux\lib\nativefiledialog-extended\src\include;C:\OSSProjects\Soundux\lib\tiny-process-library;C:\OSSProjects\Soundux\lib\guardpp\include;C:\OSSProjects\Soundux\build-vs\_deps\expected-src\include;C:\OSSProjects\Soundux\lib\lockpp\lock\include;C:\OSSProjects\Soundux\src;C:\OSSProjects\Soundux\lib\miniaudio;C:\OSSProjects\Soundux\lib\semver\include;C:\OSSProjects\Soundux\lib\fancypp\include;C:\OSSProjects\Soundux\lib\json\single_include;C:\OSSProjects\Soundux\lib\cpp-httplib;C:\OSSProjects\Soundux\build-vs\packages\Microsoft.Web.WebView2\build\native\include;C:\OSSProjects\Soundux\build-vs\packages\Microsoft.Windows.ImplementationLibrary\include;C:\OSSProjects\Soundux\src\ui\impl\webview\lib\webviewpp\webview\include;C:\OSSProjects\Soundux\src\ui\impl\webview\lib\webviewpp\lib\json\single_include\nlohmann;C:\OSSProjects\Soundux\lib\traypp\tray\include;C:\vcpkg\installed\x64-windows-static\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ResourceCompile>
+    <Midl>
+      <AdditionalIncludeDirectories>C:\OSSProjects\Soundux\lib\backward-cpp;C:\OSSProjects\Soundux\lib\nativefiledialog-extended\src\include;C:\OSSProjects\Soundux\lib\tiny-process-library;C:\OSSProjects\Soundux\lib\guardpp\include;C:\OSSProjects\Soundux\build-vs\_deps\expected-src\include;C:\OSSProjects\Soundux\lib\lockpp\lock\include;C:\OSSProjects\Soundux\src;C:\OSSProjects\Soundux\lib\miniaudio;C:\OSSProjects\Soundux\lib\semver\include;C:\OSSProjects\Soundux\lib\fancypp\include;C:\OSSProjects\Soundux\lib\json\single_include;C:\OSSProjects\Soundux\lib\cpp-httplib;C:\OSSProjects\Soundux\build-vs\packages\Microsoft.Web.WebView2\build\native\include;C:\OSSProjects\Soundux\build-vs\packages\Microsoft.Windows.ImplementationLibrary\include;C:\OSSProjects\Soundux\src\ui\impl\webview\lib\webviewpp\webview\include;C:\OSSProjects\Soundux\src\ui\impl\webview\lib\webviewpp\lib\json\single_include\nlohmann;C:\OSSProjects\Soundux\lib\traypp\tray\include;C:\vcpkg\installed\x64-windows-static\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <OutputDirectory>$(ProjectDir)/$(IntDir)</OutputDirectory>
+      <HeaderFileName>%(Filename).h</HeaderFileName>
+      <TypeLibraryName>%(Filename).tlb</TypeLibraryName>
+      <InterfaceIdentifierFileName>%(Filename)_i.c</InterfaceIdentifierFileName>
+      <ProxyFileName>%(Filename)_p.c</ProxyFileName>
+    </Midl>
+    <PostBuildEvent>
+      <Message></Message>
+      <Command>setlocal
+C:\vcpkg\vcpkg.exe z-applocal --target-binary=C:/OSSProjects/Soundux/build-vs/Release/soundux.exe --installed-bin-dir=C:/vcpkg/installed/x64-windows-static/bin
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal &amp; call :cmErrorLevel %errorlevel% &amp; goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd</Command>
+    </PostBuildEvent>
+    <Link>
+      <AdditionalDependencies>dbghelp.lib;psapi.lib;src\ui\impl\webview\lib\webviewpp\Release\webview.lib;lib\nativefiledialog-extended\src\Release\nfd.lib;lib\tiny-process-library\Release\tiny-process-library.lib;lib\traypp\Release\tray.lib;lib\guardpp\Release\guardpp.lib;Version.lib;Shlwapi.lib;packages\Microsoft.Web.WebView2\build\native\x64\WebView2LoaderStatic.lib;cryptui.lib;C:\vcpkg\installed\x64-windows-static\lib\libssl.lib;C:\vcpkg\installed\x64-windows-static\lib\libcrypto.lib;ws2_32.lib;crypt32.lib;kernel32.lib;user32.lib;gdi32.lib;winspool.lib;shell32.lib;ole32.lib;oleaut32.lib;uuid.lib;comdlg32.lib;advapi32.lib</AdditionalDependencies>
+      <AdditionalLibraryDirectories>%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalOptions>%(AdditionalOptions) /machine:x64</AdditionalOptions>
+      <DataExecutionPrevention></DataExecutionPrevention>
+      <GenerateDebugInformation>false</GenerateDebugInformation>
+      <IgnoreSpecificDefaultLibraries>%(IgnoreSpecificDefaultLibraries)</IgnoreSpecificDefaultLibraries>
+      <ImageHasSafeExceptionHandlers></ImageHasSafeExceptionHandlers>
+      <ImportLibrary>C:/OSSProjects/Soundux/build-vs/Release/soundux.lib</ImportLibrary>
+      <LinkErrorReporting></LinkErrorReporting>
+      <ProgramDataBaseFile>C:/OSSProjects/Soundux/build-vs/Release/soundux.pdb</ProgramDataBaseFile>
+      <RandomizedBaseAddress></RandomizedBaseAddress>
+      <SubSystem>Windows</SubSystem>
+      <Version>0.2</Version>
+    </Link>
+    <ProjectReference>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
+    </ProjectReference>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='MinSizeRel|x64'">
+    <ClCompile>
+      <AdditionalIncludeDirectories>C:\OSSProjects\Soundux\lib\backward-cpp;C:\OSSProjects\Soundux\lib\nativefiledialog-extended\src\include;C:\OSSProjects\Soundux\lib\tiny-process-library;C:\OSSProjects\Soundux\lib\guardpp\include;C:\OSSProjects\Soundux\build-vs\_deps\expected-src\include;C:\OSSProjects\Soundux\lib\lockpp\lock\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalOptions>%(AdditionalOptions) /external:I "C:/OSSProjects/Soundux/src" /external:I "C:/OSSProjects/Soundux/lib/miniaudio" /external:I "C:/OSSProjects/Soundux/lib/semver/include" /external:I "C:/OSSProjects/Soundux/lib/fancypp/include" /external:I "C:/OSSProjects/Soundux/lib/json/single_include" /external:I "C:/OSSProjects/Soundux/lib/cpp-httplib" /external:I "C:/OSSProjects/Soundux/build-vs/packages/Microsoft.Web.WebView2/build/native/include" /external:I "C:/OSSProjects/Soundux/build-vs/packages/Microsoft.Windows.ImplementationLibrary/include" /external:I "C:/OSSProjects/Soundux/src/ui/impl/webview/lib/webviewpp/webview/include" /external:I "C:/OSSProjects/Soundux/src/ui/impl/webview/lib/webviewpp/lib/json/single_include/nlohmann" /external:I "C:/OSSProjects/Soundux/lib/traypp/tray/include" /external:I "C:/vcpkg/installed/x64-windows-static/include"</AdditionalOptions>
+      <AssemblerListingLocation>$(IntDir)</AssemblerListingLocation>
+      <BasicRuntimeChecks>Default</BasicRuntimeChecks>
+      <BufferSecurityCheck></BufferSecurityCheck>
+      <CallingConvention></CallingConvention>
+      <ExceptionHandling>Sync</ExceptionHandling>
+      <ExternalWarningLevel>TurnOffAllWarnings</ExternalWarningLevel>
+      <FloatingPointModel></FloatingPointModel>
+      <ForceConformanceInForLoopScope></ForceConformanceInForLoopScope>
+      <InlineFunctionExpansion>OnlyExplicitInline</InlineFunctionExpansion>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <MinimalRebuild></MinimalRebuild>
+      <Optimization>MinSpace</Optimization>
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <RemoveUnreferencedCodeData></RemoveUnreferencedCodeData>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+      <RuntimeTypeInfo>true</RuntimeTypeInfo>
+      <SupportJustMyCode></SupportJustMyCode>
+      <TreatWChar_tAsBuiltInType></TreatWChar_tAsBuiltInType>
+      <UseFullPaths>false</UseFullPaths>
+      <WarningLevel>Level4</WarningLevel>
+      <PreprocessorDefinitions>%(PreprocessorDefinitions);WIN32;_WINDOWS;NDEBUG;WIN32_LEAN_AND_MEAN=1;SOUNDUX_VERSION="0.2.8";WNCK_I_KNOW_THIS_IS_UNSTABLE=1;_CRT_SECURE_NO_WARNINGS=1;_SILENCE_ALL_CXX17_DEPRECATION_WARNINGS=1;_UNICODE=1;BACKWARD_HAS_UNWIND=1;BACKWARD_HAS_LIBUNWIND=0;BACKWARD_HAS_BACKTRACE=0;BACKWARD_HAS_BACKTRACE_SYMBOL=1;BACKWARD_HAS_DW=0;BACKWARD_HAS_BFD=0;BACKWARD_HAS_DWARF=0;CPPHTTPLIB_OPENSSL_SUPPORT;CMAKE_INTDIR="MinSizeRel"</PreprocessorDefinitions>
+      <ObjectFileName>$(IntDir)</ObjectFileName>
+      <DebugInformationFormat>
+      </DebugInformationFormat>
+      <ScanSourceForModuleDependencies>false</ScanSourceForModuleDependencies>
+    </ClCompile>
+    <ResourceCompile>
+      <PreprocessorDefinitions>%(PreprocessorDefinitions);WIN32;_WINDOWS;NDEBUG;WIN32_LEAN_AND_MEAN=1;SOUNDUX_VERSION=\"0.2.8\";WNCK_I_KNOW_THIS_IS_UNSTABLE=1;_CRT_SECURE_NO_WARNINGS=1;_SILENCE_ALL_CXX17_DEPRECATION_WARNINGS=1;_UNICODE=1;BACKWARD_HAS_UNWIND=1;BACKWARD_HAS_LIBUNWIND=0;BACKWARD_HAS_BACKTRACE=0;BACKWARD_HAS_BACKTRACE_SYMBOL=1;BACKWARD_HAS_DW=0;BACKWARD_HAS_BFD=0;BACKWARD_HAS_DWARF=0;CPPHTTPLIB_OPENSSL_SUPPORT;CMAKE_INTDIR=\"MinSizeRel\"</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>C:\OSSProjects\Soundux\lib\backward-cpp;C:\OSSProjects\Soundux\lib\nativefiledialog-extended\src\include;C:\OSSProjects\Soundux\lib\tiny-process-library;C:\OSSProjects\Soundux\lib\guardpp\include;C:\OSSProjects\Soundux\build-vs\_deps\expected-src\include;C:\OSSProjects\Soundux\lib\lockpp\lock\include;C:\OSSProjects\Soundux\src;C:\OSSProjects\Soundux\lib\miniaudio;C:\OSSProjects\Soundux\lib\semver\include;C:\OSSProjects\Soundux\lib\fancypp\include;C:\OSSProjects\Soundux\lib\json\single_include;C:\OSSProjects\Soundux\lib\cpp-httplib;C:\OSSProjects\Soundux\build-vs\packages\Microsoft.Web.WebView2\build\native\include;C:\OSSProjects\Soundux\build-vs\packages\Microsoft.Windows.ImplementationLibrary\include;C:\OSSProjects\Soundux\src\ui\impl\webview\lib\webviewpp\webview\include;C:\OSSProjects\Soundux\src\ui\impl\webview\lib\webviewpp\lib\json\single_include\nlohmann;C:\OSSProjects\Soundux\lib\traypp\tray\include;C:\vcpkg\installed\x64-windows-static\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ResourceCompile>
+    <Midl>
+      <AdditionalIncludeDirectories>C:\OSSProjects\Soundux\lib\backward-cpp;C:\OSSProjects\Soundux\lib\nativefiledialog-extended\src\include;C:\OSSProjects\Soundux\lib\tiny-process-library;C:\OSSProjects\Soundux\lib\guardpp\include;C:\OSSProjects\Soundux\build-vs\_deps\expected-src\include;C:\OSSProjects\Soundux\lib\lockpp\lock\include;C:\OSSProjects\Soundux\src;C:\OSSProjects\Soundux\lib\miniaudio;C:\OSSProjects\Soundux\lib\semver\include;C:\OSSProjects\Soundux\lib\fancypp\include;C:\OSSProjects\Soundux\lib\json\single_include;C:\OSSProjects\Soundux\lib\cpp-httplib;C:\OSSProjects\Soundux\build-vs\packages\Microsoft.Web.WebView2\build\native\include;C:\OSSProjects\Soundux\build-vs\packages\Microsoft.Windows.ImplementationLibrary\include;C:\OSSProjects\Soundux\src\ui\impl\webview\lib\webviewpp\webview\include;C:\OSSProjects\Soundux\src\ui\impl\webview\lib\webviewpp\lib\json\single_include\nlohmann;C:\OSSProjects\Soundux\lib\traypp\tray\include;C:\vcpkg\installed\x64-windows-static\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <OutputDirectory>$(ProjectDir)/$(IntDir)</OutputDirectory>
+      <HeaderFileName>%(Filename).h</HeaderFileName>
+      <TypeLibraryName>%(Filename).tlb</TypeLibraryName>
+      <InterfaceIdentifierFileName>%(Filename)_i.c</InterfaceIdentifierFileName>
+      <ProxyFileName>%(Filename)_p.c</ProxyFileName>
+    </Midl>
+    <PostBuildEvent>
+      <Message></Message>
+      <Command>setlocal
+C:\vcpkg\vcpkg.exe z-applocal --target-binary=C:/OSSProjects/Soundux/build-vs/MinSizeRel/soundux.exe --installed-bin-dir=C:/vcpkg/installed/x64-windows-static/bin
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal &amp; call :cmErrorLevel %errorlevel% &amp; goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd</Command>
+    </PostBuildEvent>
+    <Link>
+      <AdditionalDependencies>dbghelp.lib;psapi.lib;src\ui\impl\webview\lib\webviewpp\MinSizeRel\webview.lib;lib\nativefiledialog-extended\src\MinSizeRel\nfd.lib;lib\tiny-process-library\MinSizeRel\tiny-process-library.lib;lib\traypp\MinSizeRel\tray.lib;lib\guardpp\MinSizeRel\guardpp.lib;Version.lib;Shlwapi.lib;packages\Microsoft.Web.WebView2\build\native\x64\WebView2LoaderStatic.lib;cryptui.lib;C:\vcpkg\installed\x64-windows-static\lib\libssl.lib;C:\vcpkg\installed\x64-windows-static\lib\libcrypto.lib;ws2_32.lib;crypt32.lib;kernel32.lib;user32.lib;gdi32.lib;winspool.lib;shell32.lib;ole32.lib;oleaut32.lib;uuid.lib;comdlg32.lib;advapi32.lib</AdditionalDependencies>
+      <AdditionalLibraryDirectories>%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalOptions>%(AdditionalOptions) /machine:x64</AdditionalOptions>
+      <DataExecutionPrevention></DataExecutionPrevention>
+      <GenerateDebugInformation>false</GenerateDebugInformation>
+      <IgnoreSpecificDefaultLibraries>%(IgnoreSpecificDefaultLibraries)</IgnoreSpecificDefaultLibraries>
+      <ImageHasSafeExceptionHandlers></ImageHasSafeExceptionHandlers>
+      <ImportLibrary>C:/OSSProjects/Soundux/build-vs/MinSizeRel/soundux.lib</ImportLibrary>
+      <LinkErrorReporting></LinkErrorReporting>
+      <ProgramDataBaseFile>C:/OSSProjects/Soundux/build-vs/MinSizeRel/soundux.pdb</ProgramDataBaseFile>
+      <RandomizedBaseAddress></RandomizedBaseAddress>
+      <SubSystem>Windows</SubSystem>
+      <Version>0.2</Version>
+    </Link>
+    <ProjectReference>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
+    </ProjectReference>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='RelWithDebInfo|x64'">
+    <ClCompile>
+      <AdditionalIncludeDirectories>C:\OSSProjects\Soundux\lib\backward-cpp;C:\OSSProjects\Soundux\lib\nativefiledialog-extended\src\include;C:\OSSProjects\Soundux\lib\tiny-process-library;C:\OSSProjects\Soundux\lib\guardpp\include;C:\OSSProjects\Soundux\build-vs\_deps\expected-src\include;C:\OSSProjects\Soundux\lib\lockpp\lock\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalOptions>%(AdditionalOptions) /external:I "C:/OSSProjects/Soundux/src" /external:I "C:/OSSProjects/Soundux/lib/miniaudio" /external:I "C:/OSSProjects/Soundux/lib/semver/include" /external:I "C:/OSSProjects/Soundux/lib/fancypp/include" /external:I "C:/OSSProjects/Soundux/lib/json/single_include" /external:I "C:/OSSProjects/Soundux/lib/cpp-httplib" /external:I "C:/OSSProjects/Soundux/build-vs/packages/Microsoft.Web.WebView2/build/native/include" /external:I "C:/OSSProjects/Soundux/build-vs/packages/Microsoft.Windows.ImplementationLibrary/include" /external:I "C:/OSSProjects/Soundux/src/ui/impl/webview/lib/webviewpp/webview/include" /external:I "C:/OSSProjects/Soundux/src/ui/impl/webview/lib/webviewpp/lib/json/single_include/nlohmann" /external:I "C:/OSSProjects/Soundux/lib/traypp/tray/include" /external:I "C:/vcpkg/installed/x64-windows-static/include"</AdditionalOptions>
+      <AssemblerListingLocation>$(IntDir)</AssemblerListingLocation>
+      <BasicRuntimeChecks>Default</BasicRuntimeChecks>
+      <BufferSecurityCheck></BufferSecurityCheck>
+      <CallingConvention></CallingConvention>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+      <ExceptionHandling>Sync</ExceptionHandling>
+      <ExternalWarningLevel>TurnOffAllWarnings</ExternalWarningLevel>
+      <FloatingPointModel></FloatingPointModel>
+      <ForceConformanceInForLoopScope></ForceConformanceInForLoopScope>
+      <InlineFunctionExpansion>OnlyExplicitInline</InlineFunctionExpansion>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <MinimalRebuild></MinimalRebuild>
+      <Optimization>MaxSpeed</Optimization>
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <RemoveUnreferencedCodeData></RemoveUnreferencedCodeData>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+      <RuntimeTypeInfo>true</RuntimeTypeInfo>
+      <SupportJustMyCode></SupportJustMyCode>
+      <TreatWChar_tAsBuiltInType></TreatWChar_tAsBuiltInType>
+      <UseFullPaths>false</UseFullPaths>
+      <WarningLevel>Level4</WarningLevel>
+      <PreprocessorDefinitions>%(PreprocessorDefinitions);WIN32;_WINDOWS;NDEBUG;WIN32_LEAN_AND_MEAN=1;SOUNDUX_VERSION="0.2.8";WNCK_I_KNOW_THIS_IS_UNSTABLE=1;_CRT_SECURE_NO_WARNINGS=1;_SILENCE_ALL_CXX17_DEPRECATION_WARNINGS=1;_UNICODE=1;BACKWARD_HAS_UNWIND=1;BACKWARD_HAS_LIBUNWIND=0;BACKWARD_HAS_BACKTRACE=0;BACKWARD_HAS_BACKTRACE_SYMBOL=1;BACKWARD_HAS_DW=0;BACKWARD_HAS_BFD=0;BACKWARD_HAS_DWARF=0;CPPHTTPLIB_OPENSSL_SUPPORT;CMAKE_INTDIR="RelWithDebInfo"</PreprocessorDefinitions>
+      <ObjectFileName>$(IntDir)</ObjectFileName>
+      <ScanSourceForModuleDependencies>false</ScanSourceForModuleDependencies>
+    </ClCompile>
+    <ResourceCompile>
+      <PreprocessorDefinitions>%(PreprocessorDefinitions);WIN32;_WINDOWS;NDEBUG;WIN32_LEAN_AND_MEAN=1;SOUNDUX_VERSION=\"0.2.8\";WNCK_I_KNOW_THIS_IS_UNSTABLE=1;_CRT_SECURE_NO_WARNINGS=1;_SILENCE_ALL_CXX17_DEPRECATION_WARNINGS=1;_UNICODE=1;BACKWARD_HAS_UNWIND=1;BACKWARD_HAS_LIBUNWIND=0;BACKWARD_HAS_BACKTRACE=0;BACKWARD_HAS_BACKTRACE_SYMBOL=1;BACKWARD_HAS_DW=0;BACKWARD_HAS_BFD=0;BACKWARD_HAS_DWARF=0;CPPHTTPLIB_OPENSSL_SUPPORT;CMAKE_INTDIR=\"RelWithDebInfo\"</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>C:\OSSProjects\Soundux\lib\backward-cpp;C:\OSSProjects\Soundux\lib\nativefiledialog-extended\src\include;C:\OSSProjects\Soundux\lib\tiny-process-library;C:\OSSProjects\Soundux\lib\guardpp\include;C:\OSSProjects\Soundux\build-vs\_deps\expected-src\include;C:\OSSProjects\Soundux\lib\lockpp\lock\include;C:\OSSProjects\Soundux\src;C:\OSSProjects\Soundux\lib\miniaudio;C:\OSSProjects\Soundux\lib\semver\include;C:\OSSProjects\Soundux\lib\fancypp\include;C:\OSSProjects\Soundux\lib\json\single_include;C:\OSSProjects\Soundux\lib\cpp-httplib;C:\OSSProjects\Soundux\build-vs\packages\Microsoft.Web.WebView2\build\native\include;C:\OSSProjects\Soundux\build-vs\packages\Microsoft.Windows.ImplementationLibrary\include;C:\OSSProjects\Soundux\src\ui\impl\webview\lib\webviewpp\webview\include;C:\OSSProjects\Soundux\src\ui\impl\webview\lib\webviewpp\lib\json\single_include\nlohmann;C:\OSSProjects\Soundux\lib\traypp\tray\include;C:\vcpkg\installed\x64-windows-static\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ResourceCompile>
+    <Midl>
+      <AdditionalIncludeDirectories>C:\OSSProjects\Soundux\lib\backward-cpp;C:\OSSProjects\Soundux\lib\nativefiledialog-extended\src\include;C:\OSSProjects\Soundux\lib\tiny-process-library;C:\OSSProjects\Soundux\lib\guardpp\include;C:\OSSProjects\Soundux\build-vs\_deps\expected-src\include;C:\OSSProjects\Soundux\lib\lockpp\lock\include;C:\OSSProjects\Soundux\src;C:\OSSProjects\Soundux\lib\miniaudio;C:\OSSProjects\Soundux\lib\semver\include;C:\OSSProjects\Soundux\lib\fancypp\include;C:\OSSProjects\Soundux\lib\json\single_include;C:\OSSProjects\Soundux\lib\cpp-httplib;C:\OSSProjects\Soundux\build-vs\packages\Microsoft.Web.WebView2\build\native\include;C:\OSSProjects\Soundux\build-vs\packages\Microsoft.Windows.ImplementationLibrary\include;C:\OSSProjects\Soundux\src\ui\impl\webview\lib\webviewpp\webview\include;C:\OSSProjects\Soundux\src\ui\impl\webview\lib\webviewpp\lib\json\single_include\nlohmann;C:\OSSProjects\Soundux\lib\traypp\tray\include;C:\vcpkg\installed\x64-windows-static\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <OutputDirectory>$(ProjectDir)/$(IntDir)</OutputDirectory>
+      <HeaderFileName>%(Filename).h</HeaderFileName>
+      <TypeLibraryName>%(Filename).tlb</TypeLibraryName>
+      <InterfaceIdentifierFileName>%(Filename)_i.c</InterfaceIdentifierFileName>
+      <ProxyFileName>%(Filename)_p.c</ProxyFileName>
+    </Midl>
+    <PostBuildEvent>
+      <Message></Message>
+      <Command>setlocal
+C:\vcpkg\vcpkg.exe z-applocal --target-binary=C:/OSSProjects/Soundux/build-vs/RelWithDebInfo/soundux.exe --installed-bin-dir=C:/vcpkg/installed/x64-windows-static/bin
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal &amp; call :cmErrorLevel %errorlevel% &amp; goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd</Command>
+    </PostBuildEvent>
+    <Link>
+      <AdditionalDependencies>dbghelp.lib;psapi.lib;src\ui\impl\webview\lib\webviewpp\RelWithDebInfo\webview.lib;lib\nativefiledialog-extended\src\RelWithDebInfo\nfd.lib;lib\tiny-process-library\RelWithDebInfo\tiny-process-library.lib;lib\traypp\RelWithDebInfo\tray.lib;lib\guardpp\RelWithDebInfo\guardpp.lib;Version.lib;Shlwapi.lib;packages\Microsoft.Web.WebView2\build\native\x64\WebView2LoaderStatic.lib;cryptui.lib;C:\vcpkg\installed\x64-windows-static\lib\libssl.lib;C:\vcpkg\installed\x64-windows-static\lib\libcrypto.lib;ws2_32.lib;crypt32.lib;kernel32.lib;user32.lib;gdi32.lib;winspool.lib;shell32.lib;ole32.lib;oleaut32.lib;uuid.lib;comdlg32.lib;advapi32.lib</AdditionalDependencies>
+      <AdditionalLibraryDirectories>%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalOptions>%(AdditionalOptions) /machine:x64</AdditionalOptions>
+      <DataExecutionPrevention></DataExecutionPrevention>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <IgnoreSpecificDefaultLibraries>%(IgnoreSpecificDefaultLibraries)</IgnoreSpecificDefaultLibraries>
+      <ImageHasSafeExceptionHandlers></ImageHasSafeExceptionHandlers>
+      <ImportLibrary>C:/OSSProjects/Soundux/build-vs/RelWithDebInfo/soundux.lib</ImportLibrary>
+      <LinkErrorReporting></LinkErrorReporting>
+      <ProgramDataBaseFile>C:/OSSProjects/Soundux/build-vs/RelWithDebInfo/soundux.pdb</ProgramDataBaseFile>
+      <RandomizedBaseAddress></RandomizedBaseAddress>
+      <SubSystem>Windows</SubSystem>
+      <Version>0.2</Version>
+    </Link>
+    <ProjectReference>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
+    </ProjectReference>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <CustomBuild Include="C:\OSSProjects\Soundux\CMakeLists.txt">
+      <UseUtf8Encoding>Always</UseUtf8Encoding>
+      <Message Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Building Custom Rule C:/OSSProjects/Soundux/CMakeLists.txt</Message>
+      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">setlocal
+"C:\Program Files\CMake\bin\cmake.exe" -SC:/OSSProjects/Soundux -BC:/OSSProjects/Soundux/build-vs --check-stamp-file C:/OSSProjects/Soundux/build-vs/CMakeFiles/generate.stamp
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal &amp; call :cmErrorLevel %errorlevel% &amp; goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd</Command>
+      <AdditionalInputs Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">C:\OSSProjects\Soundux\build-vs\CMakeFiles\4.3.1\CMakeCCompiler.cmake;C:\OSSProjects\Soundux\build-vs\CMakeFiles\4.3.1\CMakeCXXCompiler.cmake;C:\OSSProjects\Soundux\build-vs\CMakeFiles\4.3.1\CMakeRCCompiler.cmake;C:\OSSProjects\Soundux\build-vs\CMakeFiles\4.3.1\CMakeSystem.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeCInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeCXXInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeCommonLanguageInclude.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeDependentOption.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeGenericSystem.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeInitializeConfigs.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeLanguageInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeRCInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeSystemSpecificInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeSystemSpecificInitialize.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CheckCSourceCompiles.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CheckIncludeFile.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CheckLibraryExists.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Compiler\CMakeCommonCompilerMacros.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Compiler\MSVC-C.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Compiler\MSVC-CXX.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Compiler\MSVC.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\FindPackageHandleStandardArgs.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\FindPackageMessage.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\FindThreads.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Internal\CMakeCLinkerInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Internal\CMakeCXXLinkerInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Internal\CMakeCommonLinkerInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Internal\CheckSourceCompiles.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Linker\MSVC-C.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Linker\MSVC-CXX.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Linker\MSVC.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Linker\Windows-MSVC-C.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Linker\Windows-MSVC-CXX.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Linker\Windows-MSVC.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Windows-Initialize.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Windows-MSVC-C.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Windows-MSVC-CXX.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Windows-MSVC.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Windows.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\WindowsPaths.cmake;C:\vcpkg\scripts\buildsystems\vcpkg.cmake;%(AdditionalInputs)</AdditionalInputs>
+      <Outputs Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">C:\OSSProjects\Soundux\build-vs\CMakeFiles\generate.stamp</Outputs>
+      <LinkObjects Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">false</LinkObjects>
+      <Message Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Building Custom Rule C:/OSSProjects/Soundux/CMakeLists.txt</Message>
+      <Command Condition="'$(Configuration)|$(Platform)'=='Release|x64'">setlocal
+"C:\Program Files\CMake\bin\cmake.exe" -SC:/OSSProjects/Soundux -BC:/OSSProjects/Soundux/build-vs --check-stamp-file C:/OSSProjects/Soundux/build-vs/CMakeFiles/generate.stamp
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal &amp; call :cmErrorLevel %errorlevel% &amp; goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd</Command>
+      <AdditionalInputs Condition="'$(Configuration)|$(Platform)'=='Release|x64'">C:\OSSProjects\Soundux\build-vs\CMakeFiles\4.3.1\CMakeCCompiler.cmake;C:\OSSProjects\Soundux\build-vs\CMakeFiles\4.3.1\CMakeCXXCompiler.cmake;C:\OSSProjects\Soundux\build-vs\CMakeFiles\4.3.1\CMakeRCCompiler.cmake;C:\OSSProjects\Soundux\build-vs\CMakeFiles\4.3.1\CMakeSystem.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeCInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeCXXInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeCommonLanguageInclude.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeDependentOption.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeGenericSystem.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeInitializeConfigs.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeLanguageInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeRCInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeSystemSpecificInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeSystemSpecificInitialize.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CheckCSourceCompiles.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CheckIncludeFile.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CheckLibraryExists.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Compiler\CMakeCommonCompilerMacros.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Compiler\MSVC-C.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Compiler\MSVC-CXX.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Compiler\MSVC.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\FindPackageHandleStandardArgs.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\FindPackageMessage.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\FindThreads.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Internal\CMakeCLinkerInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Internal\CMakeCXXLinkerInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Internal\CMakeCommonLinkerInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Internal\CheckSourceCompiles.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Linker\MSVC-C.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Linker\MSVC-CXX.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Linker\MSVC.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Linker\Windows-MSVC-C.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Linker\Windows-MSVC-CXX.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Linker\Windows-MSVC.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Windows-Initialize.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Windows-MSVC-C.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Windows-MSVC-CXX.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Windows-MSVC.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Windows.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\WindowsPaths.cmake;C:\vcpkg\scripts\buildsystems\vcpkg.cmake;%(AdditionalInputs)</AdditionalInputs>
+      <Outputs Condition="'$(Configuration)|$(Platform)'=='Release|x64'">C:\OSSProjects\Soundux\build-vs\CMakeFiles\generate.stamp</Outputs>
+      <LinkObjects Condition="'$(Configuration)|$(Platform)'=='Release|x64'">false</LinkObjects>
+      <Message Condition="'$(Configuration)|$(Platform)'=='MinSizeRel|x64'">Building Custom Rule C:/OSSProjects/Soundux/CMakeLists.txt</Message>
+      <Command Condition="'$(Configuration)|$(Platform)'=='MinSizeRel|x64'">setlocal
+"C:\Program Files\CMake\bin\cmake.exe" -SC:/OSSProjects/Soundux -BC:/OSSProjects/Soundux/build-vs --check-stamp-file C:/OSSProjects/Soundux/build-vs/CMakeFiles/generate.stamp
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal &amp; call :cmErrorLevel %errorlevel% &amp; goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd</Command>
+      <AdditionalInputs Condition="'$(Configuration)|$(Platform)'=='MinSizeRel|x64'">C:\OSSProjects\Soundux\build-vs\CMakeFiles\4.3.1\CMakeCCompiler.cmake;C:\OSSProjects\Soundux\build-vs\CMakeFiles\4.3.1\CMakeCXXCompiler.cmake;C:\OSSProjects\Soundux\build-vs\CMakeFiles\4.3.1\CMakeRCCompiler.cmake;C:\OSSProjects\Soundux\build-vs\CMakeFiles\4.3.1\CMakeSystem.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeCInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeCXXInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeCommonLanguageInclude.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeDependentOption.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeGenericSystem.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeInitializeConfigs.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeLanguageInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeRCInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeSystemSpecificInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeSystemSpecificInitialize.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CheckCSourceCompiles.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CheckIncludeFile.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CheckLibraryExists.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Compiler\CMakeCommonCompilerMacros.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Compiler\MSVC-C.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Compiler\MSVC-CXX.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Compiler\MSVC.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\FindPackageHandleStandardArgs.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\FindPackageMessage.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\FindThreads.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Internal\CMakeCLinkerInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Internal\CMakeCXXLinkerInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Internal\CMakeCommonLinkerInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Internal\CheckSourceCompiles.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Linker\MSVC-C.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Linker\MSVC-CXX.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Linker\MSVC.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Linker\Windows-MSVC-C.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Linker\Windows-MSVC-CXX.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Linker\Windows-MSVC.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Windows-Initialize.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Windows-MSVC-C.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Windows-MSVC-CXX.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Windows-MSVC.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Windows.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\WindowsPaths.cmake;C:\vcpkg\scripts\buildsystems\vcpkg.cmake;%(AdditionalInputs)</AdditionalInputs>
+      <Outputs Condition="'$(Configuration)|$(Platform)'=='MinSizeRel|x64'">C:\OSSProjects\Soundux\build-vs\CMakeFiles\generate.stamp</Outputs>
+      <LinkObjects Condition="'$(Configuration)|$(Platform)'=='MinSizeRel|x64'">false</LinkObjects>
+      <Message Condition="'$(Configuration)|$(Platform)'=='RelWithDebInfo|x64'">Building Custom Rule C:/OSSProjects/Soundux/CMakeLists.txt</Message>
+      <Command Condition="'$(Configuration)|$(Platform)'=='RelWithDebInfo|x64'">setlocal
+"C:\Program Files\CMake\bin\cmake.exe" -SC:/OSSProjects/Soundux -BC:/OSSProjects/Soundux/build-vs --check-stamp-file C:/OSSProjects/Soundux/build-vs/CMakeFiles/generate.stamp
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal &amp; call :cmErrorLevel %errorlevel% &amp; goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd</Command>
+      <AdditionalInputs Condition="'$(Configuration)|$(Platform)'=='RelWithDebInfo|x64'">C:\OSSProjects\Soundux\build-vs\CMakeFiles\4.3.1\CMakeCCompiler.cmake;C:\OSSProjects\Soundux\build-vs\CMakeFiles\4.3.1\CMakeCXXCompiler.cmake;C:\OSSProjects\Soundux\build-vs\CMakeFiles\4.3.1\CMakeRCCompiler.cmake;C:\OSSProjects\Soundux\build-vs\CMakeFiles\4.3.1\CMakeSystem.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeCInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeCXXInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeCommonLanguageInclude.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeDependentOption.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeGenericSystem.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeInitializeConfigs.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeLanguageInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeRCInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeSystemSpecificInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeSystemSpecificInitialize.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CheckCSourceCompiles.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CheckIncludeFile.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CheckLibraryExists.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Compiler\CMakeCommonCompilerMacros.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Compiler\MSVC-C.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Compiler\MSVC-CXX.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Compiler\MSVC.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\FindPackageHandleStandardArgs.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\FindPackageMessage.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\FindThreads.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Internal\CMakeCLinkerInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Internal\CMakeCXXLinkerInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Internal\CMakeCommonLinkerInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Internal\CheckSourceCompiles.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Linker\MSVC-C.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Linker\MSVC-CXX.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Linker\MSVC.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Linker\Windows-MSVC-C.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Linker\Windows-MSVC-CXX.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Linker\Windows-MSVC.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Windows-Initialize.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Windows-MSVC-C.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Windows-MSVC-CXX.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Windows-MSVC.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Windows.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\WindowsPaths.cmake;C:\vcpkg\scripts\buildsystems\vcpkg.cmake;%(AdditionalInputs)</AdditionalInputs>
+      <Outputs Condition="'$(Configuration)|$(Platform)'=='RelWithDebInfo|x64'">C:\OSSProjects\Soundux\build-vs\CMakeFiles\generate.stamp</Outputs>
+      <LinkObjects Condition="'$(Configuration)|$(Platform)'=='RelWithDebInfo|x64'">false</LinkObjects>
+    </CustomBuild>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="C:\OSSProjects\Soundux\src\core\config\config.cpp" />
+    <ClCompile Include="C:\OSSProjects\Soundux\src\core\hotkeys\hotkeys.cpp" />
+    <ClCompile Include="C:\OSSProjects\Soundux\src\core\hotkeys\linux\x11.cpp" />
+    <ClCompile Include="C:\OSSProjects\Soundux\src\core\hotkeys\windows\windows.cpp" />
+    <ClCompile Include="C:\OSSProjects\Soundux\src\core\objects\data.cpp" />
+    <ClCompile Include="C:\OSSProjects\Soundux\src\helper\audio\audio.cpp" />
+    <ClCompile Include="C:\OSSProjects\Soundux\src\helper\audio\linux\backend.cpp" />
+    <ClCompile Include="C:\OSSProjects\Soundux\src\helper\audio\linux\pipewire\forward.cpp">
+      <ObjectFileName>$(IntDir)src/helper/audio/linux/pipewire/forward.cpp.obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="C:\OSSProjects\Soundux\src\helper\audio\linux\pipewire\pipewire.cpp" />
+    <ClCompile Include="C:\OSSProjects\Soundux\src\helper\audio\linux\pulseaudio\forward.cpp">
+      <ObjectFileName>$(IntDir)src/helper/audio/linux/pulseaudio/forward.cpp.obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="C:\OSSProjects\Soundux\src\helper\audio\linux\pulseaudio\pulseaudio.cpp" />
+    <ClCompile Include="C:\OSSProjects\Soundux\src\helper\audio\windows\winsound.cpp" />
+    <ClCompile Include="C:\OSSProjects\Soundux\src\helper\base64\base64.cpp" />
+    <ClCompile Include="C:\OSSProjects\Soundux\src\helper\icons\forward.cpp">
+      <ObjectFileName>$(IntDir)src/helper/icons/forward.cpp.obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="C:\OSSProjects\Soundux\src\helper\icons\icons.cpp" />
+    <ClCompile Include="C:\OSSProjects\Soundux\src\helper\misc\misc.cpp" />
+    <ClCompile Include="C:\OSSProjects\Soundux\src\helper\queue\queue.cpp" />
+    <ClCompile Include="C:\OSSProjects\Soundux\src\helper\systeminfo\linux\linux-info.cpp" />
+    <ClCompile Include="C:\OSSProjects\Soundux\src\helper\systeminfo\systeminfo.cpp" />
+    <ClCompile Include="C:\OSSProjects\Soundux\src\helper\systeminfo\windows\windows-info.cpp" />
+    <ClCompile Include="C:\OSSProjects\Soundux\src\helper\version\check.cpp" />
+    <ClCompile Include="C:\OSSProjects\Soundux\src\helper\ytdl\youtube-dl.cpp" />
+    <ClCompile Include="C:\OSSProjects\Soundux\src\main.cpp" />
+    <ClCompile Include="C:\OSSProjects\Soundux\src\ui\impl\webview\webview.cpp" />
+    <ClCompile Include="C:\OSSProjects\Soundux\src\ui\ui.cpp" />
+    <ResourceCompile Include="C:\OSSProjects\Soundux\assets\icon.rc" />
+  </ItemGroup>
+  <ItemGroup />
+  <ItemGroup>
+    <ProjectReference Include="C:\OSSProjects\Soundux\build-vs\ZERO_CHECK.vcxproj">
+      <Project>{7EEAE789-53A0-3884-863D-3F6B10EC0EC6}</Project>
+      <Name>ZERO_CHECK</Name>
+      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+    </ProjectReference>
+    <ProjectReference Include="C:\OSSProjects\Soundux\build-vs\lib\guardpp\guardpp.vcxproj">
+      <Project>{12BB7EFB-AB44-392D-90B7-445D907F0E31}</Project>
+      <Name>guardpp</Name>
+    </ProjectReference>
+    <ProjectReference Include="C:\OSSProjects\Soundux\build-vs\lib\nativefiledialog-extended\src\nfd.vcxproj">
+      <Project>{B5ADABE3-2380-3136-BCA8-4C816AB68092}</Project>
+      <Name>nfd</Name>
+    </ProjectReference>
+    <ProjectReference Include="C:\OSSProjects\Soundux\build-vs\lib\tiny-process-library\tiny-process-library.vcxproj">
+      <Project>{A284205F-B6F0-365C-8D6D-36A7D9774C32}</Project>
+      <Name>tiny-process-library</Name>
+    </ProjectReference>
+    <ProjectReference Include="C:\OSSProjects\Soundux\build-vs\lib\traypp\tray.vcxproj">
+      <Project>{E4A2C31B-14B7-3375-8038-7F29A55CD8C3}</Project>
+      <Name>tray</Name>
+    </ProjectReference>
+    <ProjectReference Include="C:\OSSProjects\Soundux\build-vs\src\ui\impl\webview\lib\webviewpp\webview.vcxproj">
+      <Project>{510FA084-35C7-3B6B-B5DA-F783291A7EA4}</Project>
+      <Name>webview</Name>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets">
+    <Import Project="packages\Microsoft.Windows.ImplementationLibrary\build\native\Microsoft.Windows.ImplementationLibrary.targets" Condition="Exists('packages\Microsoft.Windows.ImplementationLibrary\build\native\Microsoft.Windows.ImplementationLibrary.targets') And ('$(Configuration)'=='Debug' Or '$(Configuration)'=='Release' Or '$(Configuration)'=='MinSizeRel' Or '$(Configuration)'=='RelWithDebInfo')" />
+  </ImportGroup>
+</Project>

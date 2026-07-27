@@ -1,0 +1,22 @@
+^C:\OSSPROJECTS\SOUNDUX\BUILD-VS\CMAKEFILES\BE5959F109B8FCBEF624AA1766EEEE96\COPY_WEB_CONTENT.RULE
+setlocal
+"C:\Program Files\CMake\bin\cmake.exe" -E rm -rf C:/OSSProjects/Soundux/build-vs/Release/dist
+if %errorlevel% neq 0 goto :cmEnd
+"C:\Program Files\CMake\bin\cmake.exe" -E copy_directory C:/OSSProjects/Soundux/src/ui/impl/webview/lib/soundux-ui C:/OSSProjects/Soundux/build-vs/Release/dist
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd
+^C:\OSSPROJECTS\SOUNDUX\CMAKELISTS.TXT
+setlocal
+"C:\Program Files\CMake\bin\cmake.exe" -SC:/OSSProjects/Soundux -BC:/OSSProjects/Soundux/build-vs --check-stamp-file C:/OSSProjects/Soundux/build-vs/CMakeFiles/generate.stamp
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd

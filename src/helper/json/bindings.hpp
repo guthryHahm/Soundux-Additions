@@ -3,6 +3,7 @@
 #include <helper/audio/windows/winsound.hpp>
 #include <helper/version/check.hpp>
 #include <nlohmann/json.hpp>
+#include <type_traits>
 
 namespace Soundux
 {
@@ -171,6 +172,45 @@ namespace nlohmann
                     }
                 }
             }
+        }
+
+        template <typename T>
+        static void get_to_safe(const json &j, const std::string &key, std::vector<T> &member) noexcept
+        {
+            if (j.find(key) == j.end() || !j.at(key).is_array())
+            {
+                return;
+            }
+
+            std::vector<T> parsed;
+            for (const auto &entry : j.at(key))
+            {
+                try
+                {
+                    if constexpr (std::is_same_v<T, std::string>)
+                    {
+                        if (entry.is_string())
+                        {
+                            parsed.emplace_back(entry.get<T>());
+                        }
+                    }
+                    else if constexpr (std::is_integral_v<T> && !std::is_same_v<T, bool>)
+                    {
+                        if (entry.is_number_integer())
+                        {
+                            parsed.emplace_back(entry.get<T>());
+                        }
+                    }
+                    else if (!entry.is_null())
+                    {
+                        parsed.emplace_back(entry.get<T>());
+                    }
+                }
+                catch (...)
+                {
+                }
+            }
+            member = std::move(parsed);
         }
 
         static void from_json(const json &j, Soundux::Objects::Settings &obj)
