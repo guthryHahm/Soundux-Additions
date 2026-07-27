@@ -36,7 +36,8 @@ namespace Soundux
             if (notify && !pressedKeys.empty() &&
                 std::find(pressedKeys.begin(), pressedKeys.end(), key) != pressedKeys.end())
             {
-                Globals::gGui->onHotKeyReceived(pressedKeys);
+                auto capturedKeys = pressedKeys;
+                Globals::gGui->onHotKeyReceived(capturedKeys);
                 pressedKeys.clear();
             }
             else
