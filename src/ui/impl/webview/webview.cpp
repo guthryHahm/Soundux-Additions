@@ -6,13 +6,13 @@
 #include <helper/audio/linux/pulseaudio/pulseaudio.hpp>
 #include <helper/audio/windows/winsound.hpp>
 #include <helper/json/bindings.hpp>
+#include <helper/misc/misc.hpp>
 #include <helper/systeminfo/systeminfo.hpp>
 #include <helper/version/check.hpp>
 #include <helper/ytdl/youtube-dl.hpp>
 
 #ifdef _WIN32
 #include "../../assets/icon.h"
-#include <helper/misc/misc.hpp>
 #include <shellapi.h>
 #include <windows.h>
 #endif
@@ -61,6 +61,54 @@ namespace Soundux::Objects
         exposeFunctions();
         fetchTranslations();
         webview->injectCode(R"js(
+            window.sounduxDiagLog = function(message) {
+                if (window.sounduxNativeDiagLog) {
+                    window.sounduxNativeDiagLog(String(message));
+                }
+            };
+
+            window.sounduxInstallOutputDiagnostics = function() {
+                if (window.sounduxOutputDiagInstalled || !window.getOutputs) {
+                    return;
+                }
+
+                window.sounduxOutputDiagInstalled = true;
+                const originalGetOutputs = window.getOutputs;
+                window.getOutputs = function() {
+                    window.sounduxDiagLog("AUDIO_DEVICE_DIAG JS getOutputs called");
+                    try {
+                        const result = originalGetOutputs.apply(this, arguments);
+                        if (result && typeof result.then === "function") {
+                            return result.then(function(outputs) {
+                                const count = Array.isArray(outputs) ? outputs.length : -1;
+                                window.sounduxDiagLog("AUDIO_DEVICE_DIAG JS getOutputs resolved count=" + count);
+                                if (Array.isArray(outputs)) {
+                                    outputs.forEach(function(output, index) {
+                                        window.sounduxDiagLog("AUDIO_DEVICE_DIAG JS output index=" + index +
+                                            " name=" + (output && output.name) +
+                                            " default=" + (output && output.isDefault));
+                                    });
+                                }
+                                return outputs;
+                            }, function(error) {
+                                window.sounduxDiagLog("AUDIO_DEVICE_DIAG JS getOutputs rejected " + error);
+                                throw error;
+                            });
+                        }
+
+                        const count = Array.isArray(result) ? result.length : -1;
+                        window.sounduxDiagLog("AUDIO_DEVICE_DIAG JS getOutputs returned sync count=" + count);
+                        return result;
+                    } catch (error) {
+                        window.sounduxDiagLog("AUDIO_DEVICE_DIAG JS getOutputs threw " + error);
+                        throw error;
+                    }
+                };
+                window.sounduxDiagLog("AUDIO_DEVICE_DIAG JS getOutputs wrapper installed");
+            };
+
+            window.sounduxInstallOutputDiagnostics();
+
             window.sounduxUpdateHotkeyLayoutIndicator = function(layout) {
                 const id = "soundux-hotkey-layout-indicator";
                 let badge = document.getElementById(id);
@@ -68,12 +116,12 @@ namespace Soundux::Objects
                     badge = document.createElement("div");
                     badge.id = id;
                     badge.style.position = "fixed";
-                    badge.style.top = "12px";
-                    badge.style.right = "360px";
+                    badge.style.top = "25px";
+                    badge.style.left = "190px";
                     badge.style.zIndex = "2147483647";
                     badge.style.padding = "4px 10px";
                     badge.style.borderRadius = "4px";
-                    badge.style.font = "500 13px Roboto, Arial, sans-serif";
+                    badge.style.font = "500 20px Roboto, Arial, sans-serif";
                     badge.style.background = "rgba(33, 33, 33, 0.88)";
                     badge.style.color = "#fff";
                     badge.style.pointerEvents = "none";
@@ -82,15 +130,6 @@ namespace Soundux::Objects
                 }
                 badge.textContent = "Layout " + layout;
             };
-            window.addEventListener("load", function() {
-                setTimeout(function() {
-                    if (window.getSettings) {
-                        window.getSettings().then(function(settings) {
-                            window.sounduxUpdateHotkeyLayoutIndicator(settings.hotkeyLayout || 0);
-                        });
-                    }
-                }, 500);
-            });
         )js");
 
         webview->setCloseCallback([this]() { return onClose(); });
@@ -113,6 +152,8 @@ namespace Soundux::Objects
     void WebView::exposeFunctions()
     {
         webview->expose(Webview::Function("getSettings", []() { return Globals::gSettings; }));
+        webview->expose(Webview::Function("sounduxNativeDiagLog",
+                                          [](const std::string &message) { Helpers::logTiming(message); }));
         webview->expose(Webview::Function("getHotkeyLayout", []() { return Globals::gSettings.hotkeyLayout; }));
         webview->expose(Webview::Function("isLinux", []() {
 #if defined(__linux__)
@@ -207,7 +248,18 @@ namespace Soundux::Objects
         webview->expose(Webview::Function("toggleSoundPlayback", [this]() { return toggleSoundPlayback(); }));
 
 #if !defined(__linux__)
-        webview->expose(Webview::Function("getOutputs", [this]() { return getOutputs(); }));
+        webview->expose(Webview::Function("getOutputs", [this]() {
+            Helpers::logTiming("AUDIO_DEVICE_DIAG bridge getOutputs called");
+            auto outputs = getOutputs();
+            Helpers::logTiming("AUDIO_DEVICE_DIAG bridge getOutputs returning count=" + std::to_string(outputs.size()));
+            for (std::size_t i = 0; i < outputs.size(); ++i)
+            {
+                Helpers::logTiming("AUDIO_DEVICE_DIAG bridge output index=" + std::to_string(i) +
+                                   " name=" + outputs.at(i).name +
+                                   " default=" + std::to_string(outputs.at(i).isDefault));
+            }
+            return outputs;
+        }));
 #endif
 #if defined(_WIN32)
         webview->expose(Webview::Function("openUrl", [](const std::string &url) {
@@ -326,6 +378,8 @@ namespace Soundux::Objects
             webview->hide();
             return true;
         }
+        webviewRunning = false;
+        webviewLoaded = false;
         return false;
     }
     void WebView::onResize(int width, int height)
@@ -336,6 +390,8 @@ namespace Soundux::Objects
     void WebView::fetchTranslations()
     {
         webview->setNavigateCallback([this]([[maybe_unused]] const std::string &url) {
+            webviewLoaded = true;
+            updateHotkeyLayoutUi();
             static bool once = false;
             if (!once)
             {
@@ -416,7 +472,10 @@ namespace Soundux::Objects
     }
     void WebView::mainLoop()
     {
+        webviewRunning = true;
         webview->run();
+        webviewRunning = false;
+        webviewLoaded = false;
         if (tray)
         {
             tray->exit();
@@ -453,6 +512,11 @@ namespace Soundux::Objects
     }
     void WebView::updateHotkeyLayoutUi()
     {
+        if (!webview || !webviewRunning || !webviewLoaded)
+        {
+            return;
+        }
+
         const auto settingsJson = nlohmann::json(Globals::gSettings).dump();
         const auto tabsJson = nlohmann::json(Globals::gData.getTabs()).dump();
         const auto layout = std::to_string(Globals::gSettings.hotkeyLayout);

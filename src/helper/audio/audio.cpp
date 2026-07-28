@@ -59,9 +59,12 @@ namespace Soundux::Objects
         auto existing = scopedMixers->find(key);
         if (existing != scopedMixers->end())
         {
+            Helpers::logTiming("PERF Audio mixer cache hit for " + playbackDevice.name);
             return existing->second;
         }
 
+        const auto mixerCreateStart = std::chrono::steady_clock::now();
+        Helpers::logTiming("PERF Audio mixer cache miss for " + playbackDevice.name);
         auto mixer = std::make_shared<AudioMixer>();
         mixer->playbackDevice = playbackDevice;
 
@@ -109,6 +112,12 @@ namespace Soundux::Objects
         mixer->started = true;
 
         scopedMixers->emplace(key, mixer);
+        const auto mixerCreateEnd = std::chrono::steady_clock::now();
+        Helpers::logTiming("PERF Audio mixer create total for " + playbackDevice.name + " took " +
+                           std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(mixerCreateEnd -
+                                                                                                 mixerCreateStart)
+                                              .count()) +
+                           "us");
         return mixer;
     }
     std::optional<PlayingSound> Audio::play(const Objects::Sound &sound,
@@ -556,32 +565,47 @@ namespace Soundux::Objects
     }
     std::vector<AudioDevice> Audio::getAudioDevices()
     {
+        Helpers::logTiming("AUDIO_DEVICE_DIAG getAudioDevices begin");
         std::string defaultName;
         {
             ma_device device;
             ma_device_config deviceConfig = ma_device_config_init(ma_device_type_playback);
-            ma_device_init(nullptr, &deviceConfig, &device);
+            const auto defaultResult = ma_device_init(nullptr, &deviceConfig, &device);
+            if (defaultResult == MA_SUCCESS)
+            {
+                Helpers::logTiming("AUDIO_DEVICE_DIAG default playback device=" + std::string(device.playback.name));
 
-            defaultName = device.playback.name;
+                defaultName = device.playback.name;
 
-            ma_device_uninit(&device);
+                ma_device_uninit(&device);
+            }
+            else
+            {
+                Helpers::logTiming("AUDIO_DEVICE_DIAG default playback init failed result=" +
+                                   std::to_string(defaultResult));
+            }
         }
 
         ma_context context;
 
         if (ma_context_init(nullptr, 0, nullptr, &context) != MA_SUCCESS)
         {
+            Helpers::logTiming("AUDIO_DEVICE_DIAG context init failed");
             Fancy::fancy.logTime().failure() << "Failed to initialize context" << std::endl;
             return {};
         }
+        Helpers::logTiming("AUDIO_DEVICE_DIAG context init ok");
 
         ma_device_info *pPlayBackDeviceInfos{};
         ma_uint32 deviceCount{};
 
         ma_result result = ma_context_get_devices(&context, &pPlayBackDeviceInfos, &deviceCount, nullptr, nullptr);
+        Helpers::logTiming("AUDIO_DEVICE_DIAG ma_context_get_devices result=" + std::to_string(result) +
+                           " count=" + std::to_string(deviceCount));
         if (result != MA_SUCCESS)
         {
             Fancy::fancy.logTime().failure() << "Failed to get playback devices!" << std::endl;
+            ma_context_uninit(&context);
             return {};
         }
 
@@ -595,6 +619,8 @@ namespace Soundux::Objects
             device.name = rawDevice.name;
             device.isDefault = rawDevice.name == defaultName;
 
+            Helpers::logTiming("AUDIO_DEVICE_DIAG device index=" + std::to_string(i) + " name=" + device.name +
+                               " default=" + std::to_string(device.isDefault));
             playBackDevices.emplace_back(device);
         }
 
@@ -611,6 +637,7 @@ namespace Soundux::Objects
             }
         }
 
+        Helpers::logTiming("AUDIO_DEVICE_DIAG getAudioDevices end returned=" + std::to_string(playBackDevices.size()));
         return playBackDevices;
     }
 #if defined(_WIN32)

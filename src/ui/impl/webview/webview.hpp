@@ -2,6 +2,7 @@
 #include <tray.hpp>
 #include <ui/ui.hpp>
 #include <webview.hpp>
+#include <atomic>
 
 namespace Soundux
 {
@@ -12,6 +13,8 @@ namespace Soundux
           private:
             std::shared_ptr<Tray::Tray> tray;
             std::shared_ptr<Webview::Window> webview;
+            std::atomic<bool> webviewRunning = false;
+            std::atomic<bool> webviewLoaded = false;
 
             bool onClose();
             void exposeFunctions();

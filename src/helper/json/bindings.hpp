@@ -125,7 +125,7 @@ namespace nlohmann
     {
         static void to_json(json &j, const Soundux::Objects::AudioDevice &obj)
         {
-            j = {{"name", obj.name}, {"isDefault", obj.isDefault}};
+            j = {{"name", obj.name}, {"application", obj.name}, {"isDefault", obj.isDefault}};
         }
         static void from_json(const json &j, Soundux::Objects::AudioDevice &obj)
         {
