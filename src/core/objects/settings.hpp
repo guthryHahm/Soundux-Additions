@@ -1,5 +1,6 @@
 #pragma once
 #include <core/enums/enums.hpp>
+#include <cstdint>
 #include <string>
 #include <optional>
 #include <vector>
@@ -17,6 +18,7 @@ namespace Soundux
 
             std::vector<int> pushToTalkKeys;
             std::vector<int> stopHotkey;
+            std::uint32_t hotkeyLayout = 0;
 
             std::vector<std::string> outputs;
             std::uint32_t selectedTab = 0;

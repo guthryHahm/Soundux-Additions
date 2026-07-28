@@ -19,6 +19,7 @@ namespace Soundux
 
             void setupTray();
             void fetchTranslations();
+            void updateHotkeyLayoutUi();
 
             void onAllSoundsFinished() override;
             Settings changeSettings(Settings newSettings) override;

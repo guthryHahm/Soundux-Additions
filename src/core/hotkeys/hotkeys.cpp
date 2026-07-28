@@ -1,9 +1,13 @@
 #include "hotkeys.hpp"
 #include <core/global/globals.hpp>
+#include <algorithm>
 #include <chrono>
 #include <cstdint>
 #include <fancy.hpp>
 #include <helper/misc/misc.hpp>
+#if defined(_WIN32)
+#include <Windows.h>
+#endif
 
 namespace Soundux
 {
@@ -22,6 +26,17 @@ namespace Soundux
     } // namespace traits
     namespace Objects
     {
+        const std::vector<int> &getLayoutHotkeys(const Sound &sound)
+        {
+            const auto layout = std::min<std::size_t>(Globals::gSettings.hotkeyLayout, HotkeyLayoutCount - 1);
+            if (sound.hotkeyLayouts.size() > layout)
+            {
+                return sound.hotkeyLayouts.at(layout);
+            }
+
+            return sound.hotkeys;
+        }
+
         void Hotkeys::init()
         {
             listener = std::thread([this] { listen(); });
@@ -80,21 +95,22 @@ namespace Soundux
                     }
                 }();
 
-                if (sound.hotkeys.empty())
+                const auto &hotkeys = getLayoutHotkeys(sound);
+                if (hotkeys.empty())
                     continue;
 
-                if (sound.hotkeys == pressedKeys)
+                if (hotkeys == pressedKeys)
                 {
                     rtn = sound;
                     break;
                 }
 
-                if (rtn && rtn->hotkeys.size() > sound.hotkeys.size())
+                if (rtn && getLayoutHotkeys(*rtn).size() > hotkeys.size())
                 {
                     continue;
                 }
 
-                if (isCloseMatch(pressedKeys, sound.hotkeys))
+                if (isCloseMatch(pressedKeys, hotkeys))
                 {
                     rtn = sound;
                 }
@@ -121,6 +137,18 @@ namespace Soundux
             {
                 return;
             }
+
+#if defined(_WIN32)
+            if (key >= VK_NUMPAD0 && key <= VK_NUMPAD9 &&
+                (std::find(pressedKeys.begin(), pressedKeys.end(), VK_LMENU) != pressedKeys.end() ||
+                 std::find(pressedKeys.begin(), pressedKeys.end(), VK_RMENU) != pressedKeys.end() ||
+                 std::find(pressedKeys.begin(), pressedKeys.end(), VK_MENU) != pressedKeys.end()))
+            {
+                Globals::gSettings.hotkeyLayout = static_cast<std::uint32_t>(key - VK_NUMPAD0);
+                Globals::gGui->onSettingsChanged();
+                return;
+            }
+#endif
 
             if (!Globals::gSettings.stopHotkey.empty() && (pressedKeys == Globals::gSettings.stopHotkey ||
                                                            isCloseMatch(pressedKeys, Globals::gSettings.stopHotkey)))

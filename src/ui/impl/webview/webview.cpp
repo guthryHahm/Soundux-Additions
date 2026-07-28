@@ -60,6 +60,38 @@ namespace Soundux::Objects
 
         exposeFunctions();
         fetchTranslations();
+        webview->injectCode(R"js(
+            window.sounduxUpdateHotkeyLayoutIndicator = function(layout) {
+                const id = "soundux-hotkey-layout-indicator";
+                let badge = document.getElementById(id);
+                if (!badge) {
+                    badge = document.createElement("div");
+                    badge.id = id;
+                    badge.style.position = "fixed";
+                    badge.style.top = "12px";
+                    badge.style.right = "360px";
+                    badge.style.zIndex = "2147483647";
+                    badge.style.padding = "4px 10px";
+                    badge.style.borderRadius = "4px";
+                    badge.style.font = "500 13px Roboto, Arial, sans-serif";
+                    badge.style.background = "rgba(33, 33, 33, 0.88)";
+                    badge.style.color = "#fff";
+                    badge.style.pointerEvents = "none";
+                    badge.style.boxShadow = "0 1px 4px rgba(0,0,0,.25)";
+                    document.body.appendChild(badge);
+                }
+                badge.textContent = "Layout " + layout;
+            };
+            window.addEventListener("load", function() {
+                setTimeout(function() {
+                    if (window.getSettings) {
+                        window.getSettings().then(function(settings) {
+                            window.sounduxUpdateHotkeyLayoutIndicator(settings.hotkeyLayout || 0);
+                        });
+                    }
+                }, 500);
+            });
+        )js");
 
         webview->setCloseCallback([this]() { return onClose(); });
         webview->setResizeCallback([this](int width, int height) { onResize(width, height); });
@@ -81,6 +113,7 @@ namespace Soundux::Objects
     void WebView::exposeFunctions()
     {
         webview->expose(Webview::Function("getSettings", []() { return Globals::gSettings; }));
+        webview->expose(Webview::Function("getHotkeyLayout", []() { return Globals::gSettings.hotkeyLayout; }));
         webview->expose(Webview::Function("isLinux", []() {
 #if defined(__linux__)
             return true;
@@ -418,6 +451,29 @@ namespace Soundux::Objects
     {
         webview->callFunction<void>(Webview::JavaScriptFunction("window.updateSound", sound));
     }
+    void WebView::updateHotkeyLayoutUi()
+    {
+        const auto settingsJson = nlohmann::json(Globals::gSettings).dump();
+        const auto tabsJson = nlohmann::json(Globals::gData.getTabs()).dump();
+        const auto layout = std::to_string(Globals::gSettings.hotkeyLayout);
+
+        webview->runCode("(function(){"
+                         "var store = window.getStore && window.getStore();"
+                         "if (store) {"
+                         "store.commit('setSettings'," +
+                         settingsJson +
+                         ");"
+                         "store.commit('setTabs'," +
+                         tabsJson +
+                         ");"
+                         "}"
+                         "if (window.sounduxUpdateHotkeyLayoutIndicator) {"
+                         "window.sounduxUpdateHotkeyLayoutIndicator(" +
+                         layout +
+                         ");"
+                         "}"
+                         "})();");
+    }
     void WebView::onDownloadProgressed(float progress, const std::string &eta)
     {
         webview->callFunction<void>(Webview::JavaScriptFunction("window.downloadProgressed", progress, eta));
@@ -435,8 +491,7 @@ namespace Soundux::Objects
     }
     void WebView::onSettingsChanged()
     {
-        webview->callFunction<void>(
-            Webview::JavaScriptFunction("window.getStore().commit", "setSettings", Globals::gSettings));
+        updateHotkeyLayoutUi();
     }
     void WebView::onAllSoundsFinished()
     {

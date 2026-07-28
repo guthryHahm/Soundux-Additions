@@ -86,6 +86,7 @@ namespace Soundux::Objects
                 {
                     sound.id = oldSound->id;
                     sound.hotkeys = oldSound->hotkeys;
+                    sound.hotkeyLayouts = oldSound->hotkeyLayouts;
                     sound.isFavorite = oldSound->isFavorite;
                     sound.localVolume = oldSound->localVolume;
                     sound.remoteVolume = oldSound->remoteVolume;
@@ -973,7 +974,10 @@ namespace Soundux::Objects
         auto sound = Globals::gData.getSound(id);
         if (sound)
         {
-            sound->get().hotkeys = hotkeys;
+            auto &realSound = sound->get();
+            realSound.hotkeyLayouts.resize(HotkeyLayoutCount);
+            realSound.hotkeyLayouts.at(Globals::gSettings.hotkeyLayout) = hotkeys;
+            realSound.hotkeys = realSound.hotkeyLayouts.front();
             return sound->get();
         }
         Fancy::fancy.logTime().failure() << "Failed to set hotkey for sound " << id << ", sound does not exist"

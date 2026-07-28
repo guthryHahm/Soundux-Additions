@@ -1,5 +1,6 @@
 #pragma once
 #include <core/enums/enums.hpp>
+#include <cstddef>
 #include <optional>
 #include <string>
 #include <vector>
@@ -8,6 +9,8 @@ namespace Soundux
 {
     namespace Objects
     {
+        constexpr std::size_t HotkeyLayoutCount = 10;
+
         struct AudioDevice;
 
         struct Sound
@@ -18,6 +21,7 @@ namespace Soundux
             bool isFavorite = false;
 
             std::vector<int> hotkeys;
+            std::vector<std::vector<int>> hotkeyLayouts;
             std::uint64_t modifiedDate;
 
             std::optional<int> localVolume;
