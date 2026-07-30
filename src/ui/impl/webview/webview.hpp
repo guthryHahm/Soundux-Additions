@@ -15,6 +15,7 @@ namespace Soundux
             std::shared_ptr<Webview::Window> webview;
             std::atomic<bool> webviewRunning = false;
             std::atomic<bool> webviewLoaded = false;
+            std::atomic<bool> capturingRandomPitchHotkey = false;
 
             bool onClose();
             void exposeFunctions();
@@ -23,6 +24,7 @@ namespace Soundux
             void setupTray();
             void fetchTranslations();
             void updateHotkeyLayoutUi();
+            std::string getRandomPitchHotkeySequence() const;
 
             void onAllSoundsFinished() override;
             Settings changeSettings(Settings newSettings) override;

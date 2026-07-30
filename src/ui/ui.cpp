@@ -222,6 +222,7 @@ namespace Soundux::Objects
             << std::endl;
         if (sound)
         {
+            const auto pitchFactor = Audio::createRandomPitchFactor();
             if (!Globals::gSettings.allowOverlapping)
             {
                 stopSounds(true);
@@ -242,7 +243,7 @@ namespace Soundux::Objects
             }
 
             const auto localPlayStart = std::chrono::steady_clock::now();
-            auto playingSound = Globals::gAudio.play(*sound);
+            auto playingSound = Globals::gAudio.play(*sound, std::nullopt, pitchFactor);
             const auto localPlayEnd = std::chrono::steady_clock::now();
             Helpers::logTiming("playSound(" + std::to_string(id) + ") local gAudio.play took " +
                                std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(localPlayEnd -
@@ -254,7 +255,7 @@ namespace Soundux::Objects
                 << std::chrono::duration_cast<std::chrono::microseconds>(localPlayEnd - localPlayStart).count()
                 << "us" << std::endl;
             const auto remotePlayStart = std::chrono::steady_clock::now();
-            auto remotePlayingSound = Globals::gAudio.play(*sound, Globals::gAudio.nullSink);
+            auto remotePlayingSound = Globals::gAudio.play(*sound, Globals::gAudio.nullSink, pitchFactor);
             const auto remotePlayEnd = std::chrono::steady_clock::now();
             Helpers::logTiming("playSound(" + std::to_string(id) + ") remote gAudio.play took " +
                                std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(remotePlayEnd -
@@ -399,6 +400,7 @@ namespace Soundux::Objects
             << std::endl;
         if (sound)
         {
+            const auto pitchFactor = Audio::createRandomPitchFactor();
             if (!Globals::gSettings.allowOverlapping)
             {
                 const auto stopStart = std::chrono::steady_clock::now();
@@ -445,7 +447,7 @@ namespace Soundux::Objects
             if (Globals::gSettings.outputs.empty() && !Globals::gSettings.useAsDefaultDevice)
             {
                 const auto localPlayStart = std::chrono::steady_clock::now();
-                auto playingSound = Globals::gAudio.play(*sound);
+                auto playingSound = Globals::gAudio.play(*sound, std::nullopt, pitchFactor);
                 const auto localPlayEnd = std::chrono::steady_clock::now();
                 localPlayUs = std::chrono::duration_cast<std::chrono::microseconds>(localPlayEnd - localPlayStart)
                                   .count();
@@ -472,7 +474,7 @@ namespace Soundux::Objects
             }
 
             const auto localPlayStart = std::chrono::steady_clock::now();
-            auto playingSound = Globals::gAudio.play(*sound);
+            auto playingSound = Globals::gAudio.play(*sound, std::nullopt, pitchFactor);
             const auto localPlayEnd = std::chrono::steady_clock::now();
             localPlayUs = std::chrono::duration_cast<std::chrono::microseconds>(localPlayEnd - localPlayStart).count();
             Helpers::logTiming("playSound(" + std::to_string(id) + ") local gAudio.play took " +
@@ -502,7 +504,7 @@ namespace Soundux::Objects
             if (playbackDevice && !playbackDevice->isDefault)
             {
                 const auto remotePlayStart = std::chrono::steady_clock::now();
-                auto remotePlayingSound = Globals::gAudio.play(*sound, playbackDevice);
+                auto remotePlayingSound = Globals::gAudio.play(*sound, playbackDevice, pitchFactor);
                 if (!remotePlayingSound)
                 {
                     const auto retryStart = std::chrono::steady_clock::now();
@@ -510,7 +512,7 @@ namespace Soundux::Objects
                     playbackDevice = getCachedOutputDevice(Globals::gSettings.outputs.front());
                     if (playbackDevice && !playbackDevice->isDefault)
                     {
-                        remotePlayingSound = Globals::gAudio.play(*sound, playbackDevice);
+                        remotePlayingSound = Globals::gAudio.play(*sound, playbackDevice, pitchFactor);
                     }
                     const auto retryEnd = std::chrono::steady_clock::now();
                     remoteRetryUs = std::chrono::duration_cast<std::chrono::microseconds>(retryEnd - retryStart)

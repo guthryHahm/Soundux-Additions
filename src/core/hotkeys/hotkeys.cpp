@@ -156,6 +156,14 @@ namespace Soundux
                 Globals::gGui->stopSounds();
                 return;
             }
+            if (!Globals::gSettings.randomPitchHotkey.empty() &&
+                (pressedKeys == Globals::gSettings.randomPitchHotkey ||
+                 isCloseMatch(pressedKeys, Globals::gSettings.randomPitchHotkey)))
+            {
+                Globals::gSettings.randomPitch = !Globals::gSettings.randomPitch;
+                Globals::gGui->onSettingsChanged();
+                return;
+            }
 
             std::optional<Sound> bestMatch;
 

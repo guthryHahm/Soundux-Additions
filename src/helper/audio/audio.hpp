@@ -43,6 +43,7 @@ namespace Soundux
             std::uint64_t lengthInMs = 0;
             std::uint64_t readFrames = 0;
             std::uint64_t sampleRate = 0;
+            double pitchFactor = 1.0;
 
             std::atomic<bool> paused = false;
             std::atomic<bool> repeat = false;
@@ -79,7 +80,10 @@ namespace Soundux
             std::optional<PlayingSound> resume(const std::uint32_t &);
             std::optional<PlayingSound> repeat(const std::uint32_t &, bool);
             std::optional<PlayingSound> seek(const std::uint32_t &, std::uint64_t);
-            std::optional<PlayingSound> play(const Objects::Sound &, const std::optional<AudioDevice> & = std::nullopt);
+            static double createRandomPitchFactor();
+            std::optional<PlayingSound> play(const Objects::Sound &,
+                                             const std::optional<AudioDevice> & = std::nullopt,
+                                             const std::optional<double> &pitchFactor = std::nullopt);
 
             std::vector<AudioDevice> getAudioDevices();
             std::vector<Objects::PlayingSound> getPlayingSounds();

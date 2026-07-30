@@ -168,6 +168,8 @@ namespace nlohmann
                 {"language", obj.language},
                 {"stopHotkey", obj.stopHotkey},
                 {"hotkeyLayout", obj.hotkeyLayout},
+                {"randomPitch", obj.randomPitch},
+                {"randomPitchHotkey", obj.randomPitchHotkey},
                 {"syncVolumes", obj.syncVolumes},
                 {"selectedTab", obj.selectedTab},
                 {"localVolume", obj.localVolume},
@@ -256,6 +258,8 @@ namespace nlohmann
             get_to_safe(j, "stopHotkey", obj.stopHotkey);
             get_to_safe(j, "hotkeyLayout", obj.hotkeyLayout);
             obj.hotkeyLayout %= Soundux::Objects::HotkeyLayoutCount;
+            get_to_safe(j, "randomPitch", obj.randomPitch);
+            get_to_safe(j, "randomPitchHotkey", obj.randomPitchHotkey);
             get_to_safe(j, "localVolume", obj.localVolume);
             get_to_safe(j, "selectedTab", obj.selectedTab);
             get_to_safe(j, "syncVolumes", obj.syncVolumes);

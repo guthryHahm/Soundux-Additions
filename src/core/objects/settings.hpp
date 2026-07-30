@@ -18,6 +18,7 @@ namespace Soundux
 
             std::vector<int> pushToTalkKeys;
             std::vector<int> stopHotkey;
+            std::vector<int> randomPitchHotkey;
             std::uint32_t hotkeyLayout = 0;
 
             std::vector<std::string> outputs;
@@ -34,6 +35,7 @@ namespace Soundux
             bool minimizeToTray = false;
             bool tabHotkeysOnly = false;
             bool deleteToTrash = true;
+            bool randomPitch = false;
         };
     } // namespace Objects
 } // namespace Soundux

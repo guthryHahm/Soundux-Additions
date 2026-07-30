@@ -130,6 +130,147 @@ namespace Soundux::Objects
                 }
                 badge.textContent = "Layout " + layout;
             };
+
+            window.sounduxUpdateRandomPitchUi = function(enabled, sequence) {
+                window.sounduxRandomPitchState = { enabled: !!enabled, sequence: sequence || "" };
+                const displayId = "soundux-random-pitch-indicator";
+                let display = document.getElementById(displayId);
+                if (!display) {
+                    display = document.createElement("div");
+                    display.id = displayId;
+                    display.style.position = "fixed";
+                    display.style.top = "27px";
+                    display.style.left = "300px";
+                    display.style.zIndex = "2147483647";
+                    display.style.padding = "4px 10px";
+                    display.style.borderRadius = "4px";
+                    display.style.font = "500 16px Roboto, Arial, sans-serif";
+                    display.style.background = "rgba(33, 33, 33, 0.88)";
+                    display.style.color = "#fff";
+                    display.style.pointerEvents = "none";
+                    display.style.boxShadow = "0 1px 4px rgba(0,0,0,.25)";
+                    document.body.appendChild(display);
+                }
+                const displayText = "R Pitch: " + (enabled ? "ON" : "OFF");
+                if (display.textContent !== displayText) {
+                    display.textContent = displayText;
+                }
+
+                const existing = document.getElementById("soundux-random-pitch-settings");
+                const settingsGrid = document.querySelector(".settings-grid");
+                const activeDialog = document.querySelector(".v-dialog__content--active .v-card-text") ||
+                                     document.querySelector(".v-dialog .v-card-text");
+                const parent = settingsGrid || activeDialog;
+                if (!parent) {
+                    window.setTimeout(function() {
+                        const state = window.sounduxRandomPitchState;
+                        if (state && window.sounduxUpdateRandomPitchUi) {
+                            window.sounduxUpdateRandomPitchUi(state.enabled, state.sequence);
+                        }
+                    }, 100);
+                    return;
+                }
+
+                let panel = existing;
+                if (!panel) {
+                    panel = document.createElement("div");
+                    panel.id = "soundux-random-pitch-settings";
+                    panel.style.display = "flex";
+                    panel.style.alignItems = "center";
+                    panel.style.gap = "8px";
+                    panel.style.margin = "0";
+                    panel.style.flexWrap = "wrap";
+                    panel.style.minHeight = "32px";
+
+                    const label = document.createElement("span");
+                    label.textContent = "R Pitch:";
+                    label.style.font = "500 14px Roboto, Arial, sans-serif";
+                    panel.appendChild(label);
+
+                    const toggle = document.createElement("button");
+                    toggle.id = "soundux-random-pitch-toggle";
+                    toggle.type = "button";
+                    toggle.style.padding = "4px 10px";
+                    toggle.style.border = "1px solid rgba(255,255,255,.35)";
+                    toggle.style.borderRadius = "4px";
+                    toggle.style.color = "#fff";
+                    toggle.style.background = "rgba(82,177,140,.35)";
+                    toggle.onclick = function() { window.sounduxToggleRandomPitch && window.sounduxToggleRandomPitch(); };
+                    panel.appendChild(toggle);
+
+                    const hotkey = document.createElement("button");
+                    hotkey.id = "soundux-random-pitch-hotkey";
+                    hotkey.type = "button";
+                    hotkey.style.padding = "4px 10px";
+                    hotkey.style.border = "1px solid rgba(255,255,255,.35)";
+                    hotkey.style.borderRadius = "4px";
+                    hotkey.style.color = "#fff";
+                    hotkey.style.background = "rgba(255,255,255,.08)";
+                    hotkey.onclick = function() {
+                        hotkey.textContent = "Press keys...";
+                        window.sounduxRequestRandomPitchHotkey && window.sounduxRequestRandomPitchHotkey(true);
+                    };
+                    panel.appendChild(hotkey);
+
+                    const clear = document.createElement("button");
+                    clear.type = "button";
+                    clear.textContent = "X";
+                    clear.style.padding = "4px 8px";
+                    clear.style.border = "1px solid rgba(255,255,255,.35)";
+                    clear.style.borderRadius = "4px";
+                    clear.style.color = "#fff";
+                    clear.style.background = "rgba(255,255,255,.08)";
+                    clear.onclick = function() { window.sounduxClearRandomPitchHotkey && window.sounduxClearRandomPitchHotkey(); };
+                    panel.appendChild(clear);
+                }
+
+                if (settingsGrid) {
+                    if (panel.parentNode !== settingsGrid) {
+                        settingsGrid.insertBefore(panel, settingsGrid.lastElementChild);
+                    } else if (panel.nextElementSibling !== settingsGrid.lastElementChild) {
+                        settingsGrid.insertBefore(panel, settingsGrid.lastElementChild);
+                    }
+                } else if (panel.parentNode !== parent) {
+                    parent.appendChild(panel);
+                }
+
+                const toggle = document.getElementById("soundux-random-pitch-toggle");
+                if (toggle) {
+                    const toggleText = enabled ? "ON" : "OFF";
+                    if (toggle.textContent !== toggleText) {
+                        toggle.textContent = toggleText;
+                    }
+                }
+                const hotkey = document.getElementById("soundux-random-pitch-hotkey");
+                if (hotkey) {
+                    const hotkeyText = sequence || "Set Hotkey";
+                    if (hotkey.textContent !== hotkeyText) {
+                        hotkey.textContent = hotkeyText;
+                    }
+                }
+            };
+
+            window.sounduxInstallRandomPitchObserver = function() {
+                if (window.sounduxRandomPitchObserverInstalled) {
+                    return;
+                }
+                window.sounduxRandomPitchObserverInstalled = true;
+                const observer = new MutationObserver(function() {
+                    const state = window.sounduxRandomPitchState;
+                    if (state) {
+                        window.sounduxUpdateRandomPitchUi(state.enabled, state.sequence);
+                    }
+                });
+                observer.observe(document.documentElement, { childList: true, subtree: true });
+                window.setInterval(function() {
+                    const state = window.sounduxRandomPitchState;
+                    if (state && document.querySelector(".settings-grid") &&
+                        !document.getElementById("soundux-random-pitch-settings")) {
+                        window.sounduxUpdateRandomPitchUi(state.enabled, state.sequence);
+                    }
+                }, 500);
+            };
+            window.sounduxInstallRandomPitchObserver();
         )js");
 
         webview->setCloseCallback([this]() { return onClose(); });
@@ -200,6 +341,22 @@ namespace Soundux::Objects
             return changeSettings(newSettings);
         }));
         webview->expose(Webview::Function("requestHotkey", [](bool state) { Globals::gHotKeys.shouldNotify(state); }));
+        webview->expose(Webview::Function("sounduxRequestRandomPitchHotkey", [this](bool state) {
+            capturingRandomPitchHotkey = state;
+            Globals::gHotKeys.shouldNotify(state);
+        }));
+        webview->expose(Webview::Function("sounduxClearRandomPitchHotkey", [this]() {
+            capturingRandomPitchHotkey = false;
+            Globals::gSettings.randomPitchHotkey.clear();
+            Globals::gHotKeys.shouldNotify(false);
+            onSettingsChanged();
+            return Globals::gSettings;
+        }));
+        webview->expose(Webview::Function("sounduxToggleRandomPitch", [this]() {
+            Globals::gSettings.randomPitch = !Globals::gSettings.randomPitch;
+            onSettingsChanged();
+            return Globals::gSettings.randomPitch;
+        }));
         webview->expose(Webview::Function(
             "setHotkey", [this](std::uint32_t id, const std::vector<int> &keys) { return setHotkey(id, keys); }));
         webview->expose(Webview::Function("getHotkeySequence", [this](const std::vector<int> &keys) {
@@ -484,6 +641,14 @@ namespace Soundux::Objects
     }
     void WebView::onHotKeyReceived(const std::vector<int> &keys)
     {
+        if (capturingRandomPitchHotkey.exchange(false))
+        {
+            Globals::gSettings.randomPitchHotkey = keys;
+            Globals::gHotKeys.shouldNotify(false);
+            updateHotkeyLayoutUi();
+            return;
+        }
+
         Window::onHotKeyReceived(keys);
 
         std::string hotkeySequence;
@@ -510,6 +675,10 @@ namespace Soundux::Objects
     {
         webview->callFunction<void>(Webview::JavaScriptFunction("window.updateSound", sound));
     }
+    std::string WebView::getRandomPitchHotkeySequence() const
+    {
+        return Globals::gHotKeys.getKeySequence(Globals::gSettings.randomPitchHotkey);
+    }
     void WebView::updateHotkeyLayoutUi()
     {
         if (!webview || !webviewRunning || !webviewLoaded)
@@ -520,6 +689,8 @@ namespace Soundux::Objects
         const auto settingsJson = nlohmann::json(Globals::gSettings).dump();
         const auto tabsJson = nlohmann::json(Globals::gData.getTabs()).dump();
         const auto layout = std::to_string(Globals::gSettings.hotkeyLayout);
+        const auto randomPitch = Globals::gSettings.randomPitch ? std::string("true") : std::string("false");
+        const auto randomPitchHotkeyJson = nlohmann::json(getRandomPitchHotkeySequence()).dump();
 
         webview->runCode("(function(){"
                          "var store = window.getStore && window.getStore();"
@@ -534,6 +705,11 @@ namespace Soundux::Objects
                          "if (window.sounduxUpdateHotkeyLayoutIndicator) {"
                          "window.sounduxUpdateHotkeyLayoutIndicator(" +
                          layout +
+                         ");"
+                         "}"
+                         "if (window.sounduxUpdateRandomPitchUi) {"
+                         "window.sounduxUpdateRandomPitchUi(" +
+                         randomPitch + "," + randomPitchHotkeyJson +
                          ");"
                          "}"
                          "})();");

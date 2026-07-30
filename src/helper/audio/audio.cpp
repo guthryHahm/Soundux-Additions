@@ -4,6 +4,7 @@
 #include <chrono>
 #include <fancy.hpp>
 #include <helper/misc/misc.hpp>
+#include <random>
 #include <vector>
 #if defined(_WIN32)
 #include <helper/misc/misc.hpp>
@@ -14,9 +15,30 @@
 
 namespace Soundux::Objects
 {
+    namespace
+    {
+        constexpr ma_uint32 MixerSampleRate = 48000;
+
+        // Change this to widen/narrow random pitch. Min is derived as 1 / max.
+        constexpr double RandomPitchMaxFactor = 2.0;
+
+    } // namespace
+
 #if defined(_WIN32)
     using Soundux::Helpers::widen;
 #endif
+
+    double Audio::createRandomPitchFactor()
+    {
+        if (!Globals::gSettings.randomPitch)
+        {
+            return 1.0;
+        }
+
+        thread_local std::mt19937 rng{std::random_device{}()};
+        std::uniform_real_distribution<double> distribution(1.0 / RandomPitchMaxFactor, RandomPitchMaxFactor);
+        return distribution(rng);
+    }
 
     void Audio::setup()
     {
@@ -71,7 +93,7 @@ namespace Soundux::Objects
         auto config = ma_device_config_init(ma_device_type_playback);
         config.dataCallback = mixer_callback;
         config.periodSizeInMilliseconds = 2;
-        config.sampleRate = 48000;
+        config.sampleRate = MixerSampleRate;
         config.playback.format = ma_format_f32;
         config.playback.channels = 2;
         config.pUserData = mixer.get();
@@ -121,7 +143,8 @@ namespace Soundux::Objects
         return mixer;
     }
     std::optional<PlayingSound> Audio::play(const Objects::Sound &sound,
-                                            const std::optional<Objects::AudioDevice> &playbackDevice)
+                                            const std::optional<Objects::AudioDevice> &playbackDevice,
+                                            const std::optional<double> &requestedPitchFactor)
     {
         static std::atomic<std::uint64_t> id = 0;
         const auto audioPlayStart = std::chrono::steady_clock::now();
@@ -136,7 +159,15 @@ namespace Soundux::Objects
                                               .count()) +
                            "us");
 
-        ma_decoder_config decoderConfig = ma_decoder_config_init(ma_format_f32, 2, 48000);
+        const auto pitchFactor = requestedPitchFactor.value_or(createRandomPitchFactor());
+        const auto decoderSampleRate =
+            static_cast<ma_uint32>(std::max<double>(1.0, static_cast<double>(MixerSampleRate) / pitchFactor));
+        Helpers::logTiming("Audio::play random pitch for " + sound.path + " enabled=" +
+                           std::to_string(Globals::gSettings.randomPitch) +
+                           " factor=" + std::to_string(pitchFactor) +
+                           " decoderSampleRate=" + std::to_string(decoderSampleRate));
+
+        ma_decoder_config decoderConfig = ma_decoder_config_init(ma_format_f32, 2, decoderSampleRate);
         const auto decoderInitStart = std::chrono::steady_clock::now();
 #if defined(_WIN32)
         const auto widenStart = std::chrono::steady_clock::now();
@@ -208,7 +239,8 @@ namespace Soundux::Objects
         pSound->raw.decoder = decoder;
         pSound->raw.mixer = mixer->get();
         pSound->length = length_in_pcm_frames;
-        pSound->sampleRate = decoder->outputSampleRate;
+        pSound->sampleRate = MixerSampleRate;
+        pSound->pitchFactor = pitchFactor;
         pSound->playbackDevice = selectedPlaybackDevice;
         pSound->lengthInMs = static_cast<std::uint64_t>(static_cast<double>(pSound->length) /
                                                         static_cast<double>(pSound->sampleRate) * 1000);
@@ -676,6 +708,7 @@ namespace Soundux::Objects
         lengthInMs = other.lengthInMs;
         readFrames = other.readFrames;
         sampleRate = other.sampleRate;
+        pitchFactor = other.pitchFactor;
 
         id = other.id;
         sound = other.sound;
@@ -706,6 +739,7 @@ namespace Soundux::Objects
         lengthInMs = other.lengthInMs;
         readFrames = other.readFrames;
         sampleRate = other.sampleRate;
+        pitchFactor = other.pitchFactor;
 
         id = other.id;
         sound = other.sound;
