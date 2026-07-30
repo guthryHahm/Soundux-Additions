@@ -758,6 +758,28 @@ namespace Soundux::Objects
 
         return status;
     }
+    std::optional<std::string> Window::saveRollingRecording()
+    {
+        auto currentTab = Globals::gData.getTab(Globals::gSettings.selectedTab);
+        std::filesystem::path fallbackPath = currentTab ? currentTab->path : std::filesystem::current_path();
+        std::filesystem::path savePath = Globals::gSettings.rollingRecordingPath;
+        std::error_code pathError;
+
+        if (savePath.empty() || !std::filesystem::exists(savePath, pathError) ||
+            !std::filesystem::is_directory(savePath, pathError))
+        {
+            savePath = fallbackPath;
+        }
+
+        auto savedPath = Globals::gAudio.saveRollingRecording(savePath);
+        std::error_code equivalentError;
+        if (savedPath && currentTab && std::filesystem::equivalent(savePath, fallbackPath, equivalentError))
+        {
+            refreshTab(Globals::gSettings.selectedTab);
+        }
+
+        return savedPath;
+    }
     void Window::stopSounds(bool sync)
     {
         if (!sync)

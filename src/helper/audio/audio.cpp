@@ -2,9 +2,13 @@
 #include <core/global/globals.hpp>
 #include <algorithm>
 #include <chrono>
+#include <cstring>
 #include <fancy.hpp>
+#include <filesystem>
+#include <iomanip>
 #include <helper/misc/misc.hpp>
 #include <random>
+#include <sstream>
 #include <vector>
 #if defined(_WIN32)
 #include <helper/misc/misc.hpp>
@@ -18,9 +22,27 @@ namespace Soundux::Objects
     namespace
     {
         constexpr ma_uint32 MixerSampleRate = 48000;
+        constexpr ma_uint32 RollingRecordingChannels = 2;
+        constexpr ma_uint32 RollingRecordingSeconds = 60;
+        constexpr ma_uint64 RollingRecordingFrames = MixerSampleRate * RollingRecordingSeconds;
 
         // Change this to widen/narrow random pitch. Min is derived as 1 / max.
         constexpr double RandomPitchMaxFactor = 2.0;
+
+        std::string createRecordingFilename()
+        {
+            const auto now = std::chrono::system_clock::now();
+            const auto nowTime = std::chrono::system_clock::to_time_t(now);
+            std::tm localTime{};
+#if defined(_WIN32)
+            localtime_s(&localTime, &nowTime);
+#else
+            localtime_r(&nowTime, &localTime);
+#endif
+            std::ostringstream stream;
+            stream << "soundux-recording-" << std::put_time(&localTime, "%Y%m%d-%H%M%S") << ".wav";
+            return stream.str();
+        }
 
     } // namespace
 
@@ -61,6 +83,14 @@ namespace Soundux::Objects
     }
     void Audio::destroy()
     {
+#if defined(_WIN32)
+        stopRollingRecording();
+        if (rollingRecordingInitialized)
+        {
+            ma_device_uninit(&rollingRecordingDevice);
+            rollingRecordingInitialized = false;
+        }
+#endif
         stopAll();
         auto scopedMixers = mixers.scoped();
         for (auto &mixer : *scopedMixers)
@@ -73,6 +103,193 @@ namespace Soundux::Objects
             }
         }
         scopedMixers->clear();
+    }
+    bool Audio::startRollingRecording()
+    {
+#if defined(_WIN32)
+        if (rollingRecordingSaving)
+        {
+            return false;
+        }
+        if (!rollingRecordingInitialized)
+        {
+            {
+                std::lock_guard lock(rollingRecordingMutex);
+                rollingRecordingBuffer.assign(RollingRecordingFrames * RollingRecordingChannels, 0.f);
+                rollingRecordingWriteFrame = 0;
+                rollingRecordingFramesWritten = 0;
+            }
+
+            auto config = ma_device_config_init(ma_device_type_loopback);
+            config.dataCallback = rolling_recording_callback;
+            config.sampleRate = MixerSampleRate;
+            config.capture.format = ma_format_f32;
+            config.capture.channels = RollingRecordingChannels;
+            config.pUserData = this;
+
+            const auto initResult = ma_device_init(nullptr, &config, &rollingRecordingDevice);
+            if (initResult != MA_SUCCESS)
+            {
+                Fancy::fancy.logTime().failure() << "Failed to initialize rolling recorder: " << initResult
+                                                 << std::endl;
+                Helpers::logTiming("ROLLING_RECORDER init failed result=" + std::to_string(initResult));
+                return false;
+            }
+            rollingRecordingInitialized = true;
+            Helpers::logTiming("ROLLING_RECORDER init ok sampleRate=" + std::to_string(MixerSampleRate) +
+                               " channels=" + std::to_string(RollingRecordingChannels) +
+                               " seconds=" + std::to_string(RollingRecordingSeconds));
+        }
+
+        if (rollingRecordingActive)
+        {
+            return true;
+        }
+
+        const auto startResult = ma_device_start(&rollingRecordingDevice);
+        if (startResult != MA_SUCCESS)
+        {
+            Fancy::fancy.logTime().failure() << "Failed to start rolling recorder: " << startResult << std::endl;
+            Helpers::logTiming("ROLLING_RECORDER start failed result=" + std::to_string(startResult));
+            return false;
+        }
+        rollingRecordingActive = true;
+        Helpers::logTiming("ROLLING_RECORDER started");
+        return true;
+#else
+        return false;
+#endif
+    }
+    void Audio::stopRollingRecording()
+    {
+#if defined(_WIN32)
+        if (rollingRecordingInitialized && rollingRecordingActive)
+        {
+            ma_device_stop(&rollingRecordingDevice);
+            rollingRecordingActive = false;
+            Helpers::logTiming("ROLLING_RECORDER stopped");
+        }
+#endif
+    }
+    bool Audio::isRollingRecording() const
+    {
+        return rollingRecordingActive;
+    }
+    bool Audio::isSavingRollingRecording() const
+    {
+        return rollingRecordingSaving;
+    }
+    std::optional<std::string> Audio::saveRollingRecording(const std::filesystem::path &directory)
+    {
+#if defined(_WIN32)
+        if (rollingRecordingSaving.exchange(true))
+        {
+            return std::nullopt;
+        }
+
+        const bool shouldRestart = rollingRecordingActive || rollingRecordingInitialized;
+        stopRollingRecording();
+
+        std::vector<float> snapshot;
+        std::uint64_t framesToWrite = 0;
+        {
+            std::lock_guard lock(rollingRecordingMutex);
+            if (rollingRecordingBuffer.empty())
+            {
+                rollingRecordingSaving = false;
+                if (shouldRestart)
+                {
+                    startRollingRecording();
+                }
+                return std::nullopt;
+            }
+
+            framesToWrite = std::min<std::uint64_t>(rollingRecordingFramesWritten, RollingRecordingFrames);
+            snapshot.resize(framesToWrite * RollingRecordingChannels);
+            const auto startFrame = rollingRecordingFramesWritten > framesToWrite
+                                        ? rollingRecordingWriteFrame
+                                        : 0;
+            for (std::uint64_t frame = 0; frame < framesToWrite; ++frame)
+            {
+                const auto sourceFrame = (startFrame + frame) % RollingRecordingFrames;
+                const auto sourceSample = sourceFrame * RollingRecordingChannels;
+                const auto targetSample = frame * RollingRecordingChannels;
+                std::memcpy(snapshot.data() + targetSample,
+                            rollingRecordingBuffer.data() + sourceSample,
+                            RollingRecordingChannels * sizeof(float));
+            }
+        }
+
+        if (framesToWrite == 0)
+        {
+            rollingRecordingSaving = false;
+            if (shouldRestart)
+            {
+                startRollingRecording();
+            }
+            return std::nullopt;
+        }
+
+        std::error_code directoryError;
+        std::filesystem::create_directories(directory, directoryError);
+        if (directoryError)
+        {
+            rollingRecordingSaving = false;
+            if (shouldRestart)
+            {
+                startRollingRecording();
+            }
+            return std::nullopt;
+        }
+
+        const auto outputPath = directory / createRecordingFilename();
+        ma_encoder encoder{};
+        const auto encoderConfig =
+            ma_encoder_config_init(ma_encoding_format_wav, ma_format_f32, RollingRecordingChannels, MixerSampleRate);
+
+#if defined(_WIN32)
+        auto initResult = ma_encoder_init_file_w(outputPath.wstring().c_str(), &encoderConfig, &encoder);
+#else
+        auto initResult = ma_encoder_init_file(outputPath.string().c_str(), &encoderConfig, &encoder);
+#endif
+        if (initResult != MA_SUCCESS)
+        {
+            Fancy::fancy.logTime().failure() << "Failed to initialize rolling recording encoder: " << initResult
+                                             << std::endl;
+            Helpers::logTiming("ROLLING_RECORDER encoder init failed result=" + std::to_string(initResult));
+            rollingRecordingSaving = false;
+            if (shouldRestart)
+            {
+                startRollingRecording();
+            }
+            return std::nullopt;
+        }
+
+        ma_uint64 framesWritten{};
+        const auto writeResult = ma_encoder_write_pcm_frames(&encoder, snapshot.data(), framesToWrite, &framesWritten);
+        ma_encoder_uninit(&encoder);
+
+        rollingRecordingSaving = false;
+        if (shouldRestart)
+        {
+            startRollingRecording();
+        }
+
+        if (writeResult != MA_SUCCESS || framesWritten != framesToWrite)
+        {
+            Fancy::fancy.logTime().failure() << "Failed to write rolling recording: " << writeResult << std::endl;
+            Helpers::logTiming("ROLLING_RECORDER write failed result=" + std::to_string(writeResult) +
+                               " framesWritten=" + std::to_string(framesWritten) +
+                               " framesExpected=" + std::to_string(framesToWrite));
+            return std::nullopt;
+        }
+
+        Helpers::logTiming("ROLLING_RECORDER saved path=" + outputPath.string() +
+                           " frames=" + std::to_string(framesWritten));
+        return outputPath.string();
+#else
+        return std::nullopt;
+#endif
     }
     std::optional<std::shared_ptr<AudioMixer>> Audio::getMixer(const AudioDevice &playbackDevice)
     {
@@ -593,6 +810,42 @@ namespace Soundux::Objects
         for (const auto &sound : finishedSounds)
         {
             Globals::gQueue.push_unique(sound.id, [sound] { Globals::gAudio.onFinished(sound); });
+        }
+    }
+    void Audio::rolling_recording_callback(ma_device *device, [[maybe_unused]] void *output, const void *input,
+                                           std::uint32_t frameCount)
+    {
+        auto *audio = reinterpret_cast<Audio *>(device->pUserData);
+        if (!audio || !input)
+        {
+            return;
+        }
+
+        auto *samples = static_cast<const float *>(input);
+        std::lock_guard lock(audio->rollingRecordingMutex);
+        if (audio->rollingRecordingBuffer.empty())
+        {
+            return;
+        }
+
+        std::uint32_t framesRemaining = frameCount;
+        std::uint32_t sourceFrame = 0;
+        while (framesRemaining > 0)
+        {
+            const auto targetFrame = audio->rollingRecordingWriteFrame % RollingRecordingFrames;
+            const auto framesUntilWrap = static_cast<std::uint32_t>(RollingRecordingFrames - targetFrame);
+            const auto framesToCopy = (std::min)(framesRemaining, framesUntilWrap);
+            const auto targetSample = targetFrame * RollingRecordingChannels;
+            const auto sourceSample = static_cast<std::uint64_t>(sourceFrame) * RollingRecordingChannels;
+            std::memcpy(audio->rollingRecordingBuffer.data() + targetSample,
+                        samples + sourceSample,
+                        static_cast<std::size_t>(framesToCopy) * RollingRecordingChannels * sizeof(float));
+
+            audio->rollingRecordingWriteFrame =
+                (audio->rollingRecordingWriteFrame + framesToCopy) % RollingRecordingFrames;
+            audio->rollingRecordingFramesWritten += framesToCopy;
+            sourceFrame += framesToCopy;
+            framesRemaining -= framesToCopy;
         }
     }
     std::vector<AudioDevice> Audio::getAudioDevices()

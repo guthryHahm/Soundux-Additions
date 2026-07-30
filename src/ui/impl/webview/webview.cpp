@@ -1,5 +1,6 @@
 #include "webview.hpp"
 #include <core/global/globals.hpp>
+#include <chrono>
 #include <cstdint>
 #include <fancy.hpp>
 #include <filesystem>
@@ -10,6 +11,7 @@
 #include <helper/systeminfo/systeminfo.hpp>
 #include <helper/version/check.hpp>
 #include <helper/ytdl/youtube-dl.hpp>
+#include <thread>
 
 #ifdef _WIN32
 #include "../../assets/icon.h"
@@ -357,6 +359,34 @@ namespace Soundux::Objects
             onSettingsChanged();
             return Globals::gSettings.randomPitch;
         }));
+        webview->expose(Webview::Function("sounduxSetRollingRecordingPath", [this](const std::string &path) {
+            Globals::gSettings.rollingRecordingPath = path;
+            onSettingsChanged();
+            return Globals::gSettings;
+        }));
+        webview->expose(Webview::Function("sounduxRequestRollingRecordingHotkey", [this](bool state) {
+            capturingRollingRecordingHotkey = state;
+            Globals::gHotKeys.shouldNotify(state);
+        }));
+        webview->expose(Webview::Function("sounduxClearRollingRecordingHotkey", [this]() {
+            capturingRollingRecordingHotkey = false;
+            Globals::gSettings.rollingRecordingHotkey.clear();
+            Globals::gHotKeys.shouldNotify(false);
+            onSettingsChanged();
+            return Globals::gSettings;
+        }));
+        webview->expose(Webview::Function("sounduxGetRollingRecorderStatus", []() {
+            if (Globals::gAudio.isSavingRollingRecording())
+            {
+                return std::string("🟡Saving");
+            }
+            return Globals::gAudio.isRollingRecording() ? std::string("🔴Recording") : std::string("⚫Off");
+        }));
+        webview->expose(Webview::Function("sounduxSaveRollingRecording", [this]() {
+            auto savedPath = saveRollingRecording();
+            onSettingsChanged();
+            return savedPath.value_or(std::string());
+        }));
         webview->expose(Webview::Function(
             "setHotkey", [this](std::uint32_t id, const std::vector<int> &keys) { return setHotkey(id, keys); }));
         webview->expose(Webview::Function("getHotkeySequence", [this](const std::vector<int> &keys) {
@@ -591,6 +621,17 @@ namespace Soundux::Objects
                     setupTray();
                 });
 
+#if defined(_WIN32)
+                std::thread([this] {
+                    std::this_thread::sleep_for(std::chrono::milliseconds(1200));
+                    if (webviewLoaded)
+                    {
+                        Globals::gAudio.startRollingRecording();
+                        updateHotkeyLayoutUi();
+                    }
+                }).detach();
+#endif
+
                 once = true;
             }
         });
@@ -648,6 +689,13 @@ namespace Soundux::Objects
             updateHotkeyLayoutUi();
             return;
         }
+        if (capturingRollingRecordingHotkey.exchange(false))
+        {
+            Globals::gSettings.rollingRecordingHotkey = keys;
+            Globals::gHotKeys.shouldNotify(false);
+            updateHotkeyLayoutUi();
+            return;
+        }
 
         Window::onHotKeyReceived(keys);
 
@@ -679,6 +727,10 @@ namespace Soundux::Objects
     {
         return Globals::gHotKeys.getKeySequence(Globals::gSettings.randomPitchHotkey);
     }
+    std::string WebView::getRollingRecordingHotkeySequence() const
+    {
+        return Globals::gHotKeys.getKeySequence(Globals::gSettings.rollingRecordingHotkey);
+    }
     void WebView::updateHotkeyLayoutUi()
     {
         if (!webview || !webviewRunning || !webviewLoaded)
@@ -691,6 +743,13 @@ namespace Soundux::Objects
         const auto layout = std::to_string(Globals::gSettings.hotkeyLayout);
         const auto randomPitch = Globals::gSettings.randomPitch ? std::string("true") : std::string("false");
         const auto randomPitchHotkeyJson = nlohmann::json(getRandomPitchHotkeySequence()).dump();
+        const auto rollingRecorderStatus =
+            Globals::gAudio.isSavingRollingRecording()
+                ? std::string("Saving")
+                : (Globals::gAudio.isRollingRecording() ? std::string("Recording") : std::string("Off"));
+        const auto rollingRecorderStatusJson = nlohmann::json(rollingRecorderStatus).dump();
+        const auto rollingRecordingPathJson = nlohmann::json(Globals::gSettings.rollingRecordingPath).dump();
+        const auto rollingRecordingHotkeyJson = nlohmann::json(getRollingRecordingHotkeySequence()).dump();
 
         webview->runCode("(function(){"
                          "var store = window.getStore && window.getStore();"
@@ -712,6 +771,43 @@ namespace Soundux::Objects
                          randomPitch + "," + randomPitchHotkeyJson +
                          ");"
                          "}"
+                         "if(!window.sounduxRecorderUi){"
+                         "window.sounduxRecorderUi=function(status,path,sequence){"
+                         "if(status&&typeof status.then==='function'){status.then(function(resolved){window.sounduxRecorderUi(resolved,path,sequence);});return;}"
+                         "var root=document.getElementById('soundux-recorder-ui');"
+                         "if(!root){"
+                         "root=document.createElement('div');root.id='soundux-recorder-ui';"
+                         "root.style.cssText='position:fixed;top:27px;left:430px;z-index:2147483647;display:flex;gap:8px;align-items:center;padding:4px 10px;border-radius:4px;font:500 14px Roboto,Arial,sans-serif;background:rgba(33,33,33,.88);color:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25)';"
+                         "var text=document.createElement('span');text.id='soundux-recorder-status';root.appendChild(text);"
+                         "document.body.appendChild(root);"
+                         "}"
+                         "var statusEl=document.getElementById('soundux-recorder-status');if(statusEl)statusEl.textContent=status;"
+                         "var grid=document.querySelector('.settings-grid');"
+                         "if(grid&&!document.getElementById('soundux-recorder-path-wrap')){"
+                         "var wrap=document.createElement('div');wrap.id='soundux-recorder-path-wrap';wrap.style.cssText='display:flex;gap:8px;align-items:center;min-height:32px;flex-wrap:wrap';"
+                         "var label=document.createElement('span');label.textContent='Rec Path:';wrap.appendChild(label);"
+                         "var input=document.createElement('input');input.id='soundux-recorder-path';input.type='text';input.placeholder='Recording folder';"
+                         "input.style.cssText='min-width:180px;max-width:290px;flex:1 1 180px;padding:4px 8px;border:1px solid rgba(255,255,255,.35);border-radius:4px;color:#fff;background:rgba(255,255,255,.08)';"
+                         "input.onchange=function(){if(window.sounduxSetRollingRecordingPath)window.sounduxSetRollingRecordingPath(input.value||'');};"
+                         "wrap.appendChild(input);"
+                         "var hotkeyLabel=document.createElement('span');hotkeyLabel.textContent='Rec Save:';wrap.appendChild(hotkeyLabel);"
+                         "var hotkey=document.createElement('button');hotkey.id='soundux-recorder-hotkey';hotkey.type='button';"
+                         "hotkey.style.cssText='padding:4px 10px;border:1px solid rgba(255,255,255,.35);border-radius:4px;color:#fff;background:rgba(255,255,255,.08)';"
+                         "hotkey.onclick=function(){hotkey.textContent='Press keys...';if(window.sounduxRequestRollingRecordingHotkey)window.sounduxRequestRollingRecordingHotkey(true);};"
+                         "wrap.appendChild(hotkey);"
+                         "var clear=document.createElement('button');clear.type='button';clear.textContent='X';"
+                         "clear.style.cssText='padding:4px 8px;border:1px solid rgba(255,255,255,.35);border-radius:4px;color:#fff;background:rgba(255,255,255,.08)';"
+                         "clear.onclick=function(){if(window.sounduxClearRollingRecordingHotkey)window.sounduxClearRollingRecordingHotkey();};"
+                         "wrap.appendChild(clear);"
+                         "grid.insertBefore(wrap,grid.lastElementChild);"
+                         "}"
+                         "var input=document.getElementById('soundux-recorder-path');if(input&&document.activeElement!==input&&input.value!==(path||''))input.value=path||'';"
+                         "var hotkey=document.getElementById('soundux-recorder-hotkey');if(hotkey){var text=sequence||'Set Hotkey';if(hotkey.textContent!==text)hotkey.textContent=text;}"
+                         "};"
+                         "}"
+                         "if(window.sounduxRecorderUi){window.sounduxRecorderUi(" +
+                         rollingRecorderStatusJson + "," + rollingRecordingPathJson + "," + rollingRecordingHotkeyJson +
+                         ");}"
                          "})();");
     }
     void WebView::onDownloadProgressed(float progress, const std::string &eta)

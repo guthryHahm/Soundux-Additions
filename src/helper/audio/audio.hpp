@@ -3,6 +3,7 @@
 #include <chrono>
 #include <core/objects/objects.hpp>
 #include <cstdint>
+#include <filesystem>
 #include <map>
 #include <memory>
 #include <miniaudio.h>
@@ -66,6 +67,14 @@ namespace Soundux
         {
             sxl::var_guard<std::map<std::uint32_t, std::shared_ptr<PlayingSound>>, std::recursive_mutex> playingSounds;
             sxl::var_guard<std::map<std::string, std::shared_ptr<AudioMixer>>, std::recursive_mutex> mixers;
+            ma_device rollingRecordingDevice{};
+            std::mutex rollingRecordingMutex;
+            std::vector<float> rollingRecordingBuffer;
+            std::uint64_t rollingRecordingWriteFrame = 0;
+            std::uint64_t rollingRecordingFramesWritten = 0;
+            std::atomic<bool> rollingRecordingInitialized = false;
+            std::atomic<bool> rollingRecordingActive = false;
+            std::atomic<bool> rollingRecordingSaving = false;
 
             void onFinished(PlayingSound);
             void onSoundSeeked(PlayingSound *, std::uint64_t);
@@ -73,6 +82,8 @@ namespace Soundux
 
             static void data_callback(ma_device *device, void *output, const void *input, std::uint32_t frameCount);
             static void mixer_callback(ma_device *device, void *output, const void *input, std::uint32_t frameCount);
+            static void rolling_recording_callback(ma_device *device, void *output, const void *input,
+                                                   std::uint32_t frameCount);
             std::optional<std::shared_ptr<AudioMixer>> getMixer(const AudioDevice &);
 
           public:
@@ -87,6 +98,11 @@ namespace Soundux
 
             std::vector<AudioDevice> getAudioDevices();
             std::vector<Objects::PlayingSound> getPlayingSounds();
+            bool startRollingRecording();
+            void stopRollingRecording();
+            bool isRollingRecording() const;
+            bool isSavingRollingRecording() const;
+            std::optional<std::string> saveRollingRecording(const std::filesystem::path &directory);
 
 #if defined(_WIN32)
             std::optional<AudioDevice> getAudioDevice(const std::string &);

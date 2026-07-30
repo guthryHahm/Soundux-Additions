@@ -164,6 +164,14 @@ namespace Soundux
                 Globals::gGui->onSettingsChanged();
                 return;
             }
+            if (!Globals::gSettings.rollingRecordingHotkey.empty() &&
+                (pressedKeys == Globals::gSettings.rollingRecordingHotkey ||
+                 isCloseMatch(pressedKeys, Globals::gSettings.rollingRecordingHotkey)))
+            {
+                Globals::gGui->saveRollingRecording();
+                Globals::gGui->onSettingsChanged();
+                return;
+            }
 
             std::optional<Sound> bestMatch;
 

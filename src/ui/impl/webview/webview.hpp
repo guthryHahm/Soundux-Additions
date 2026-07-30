@@ -16,6 +16,7 @@ namespace Soundux
             std::atomic<bool> webviewRunning = false;
             std::atomic<bool> webviewLoaded = false;
             std::atomic<bool> capturingRandomPitchHotkey = false;
+            std::atomic<bool> capturingRollingRecordingHotkey = false;
 
             bool onClose();
             void exposeFunctions();
@@ -25,6 +26,7 @@ namespace Soundux
             void fetchTranslations();
             void updateHotkeyLayoutUi();
             std::string getRandomPitchHotkeySequence() const;
+            std::string getRollingRecordingHotkeySequence() const;
 
             void onAllSoundsFinished() override;
             Settings changeSettings(Settings newSettings) override;

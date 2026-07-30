@@ -19,7 +19,9 @@ namespace Soundux
             std::vector<int> pushToTalkKeys;
             std::vector<int> stopHotkey;
             std::vector<int> randomPitchHotkey;
+            std::vector<int> rollingRecordingHotkey;
             std::uint32_t hotkeyLayout = 0;
+            std::string rollingRecordingPath;
 
             std::vector<std::string> outputs;
             std::uint32_t selectedTab = 0;

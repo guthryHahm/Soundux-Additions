@@ -170,6 +170,8 @@ namespace nlohmann
                 {"hotkeyLayout", obj.hotkeyLayout},
                 {"randomPitch", obj.randomPitch},
                 {"randomPitchHotkey", obj.randomPitchHotkey},
+                {"rollingRecordingHotkey", obj.rollingRecordingHotkey},
+                {"rollingRecordingPath", obj.rollingRecordingPath},
                 {"syncVolumes", obj.syncVolumes},
                 {"selectedTab", obj.selectedTab},
                 {"localVolume", obj.localVolume},
@@ -260,6 +262,8 @@ namespace nlohmann
             obj.hotkeyLayout %= Soundux::Objects::HotkeyLayoutCount;
             get_to_safe(j, "randomPitch", obj.randomPitch);
             get_to_safe(j, "randomPitchHotkey", obj.randomPitchHotkey);
+            get_to_safe(j, "rollingRecordingHotkey", obj.rollingRecordingHotkey);
+            get_to_safe(j, "rollingRecordingPath", obj.rollingRecordingPath);
             get_to_safe(j, "localVolume", obj.localVolume);
             get_to_safe(j, "selectedTab", obj.selectedTab);
             get_to_safe(j, "syncVolumes", obj.syncVolumes);

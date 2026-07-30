@@ -85,6 +85,7 @@ namespace Soundux
             virtual bool toggleSoundPlayback();
             virtual void stopSounds(bool = false);
             virtual bool stopSound(const std::uint32_t &);
+            virtual std::optional<std::string> saveRollingRecording();
 
           protected:
             virtual std::optional<PlayingSound> playSound(const std::uint32_t &);
