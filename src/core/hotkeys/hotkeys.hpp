@@ -1,5 +1,6 @@
 #pragma once
 #include <atomic>
+#include <mutex>
 #include <string>
 #include <thread>
 #include <vector>
@@ -20,9 +21,22 @@ namespace Soundux
             std::thread keyPressThread;
             std::atomic<bool> shouldPressKeys = false;
 #endif
+#if defined(__linux__)
+            struct Shortcut
+            {
+                std::string id, description, trigger;
+                std::vector<int> keys;
+                int layout = -1;
+            };
+            std::mutex portalMutex;
+            std::vector<Shortcut> portalShortcuts;
+            bool portalRefresh = false;
+            void listenWayland();
+#endif
 
           private:
             void listen();
+            void activateKeys(const std::vector<int> &keys);
 #if defined(__linux__)
             int getLayoutShortcut(int key) const;
 #endif
@@ -31,6 +45,11 @@ namespace Soundux
             void init();
             void stop();
             void shouldNotify(bool);
+#if defined(__linux__)
+            static bool usesWayland();
+            void configureWaylandShortcuts();
+            void captureWaylandShortcut(const std::vector<std::string> &keys);
+#endif
 
             void onKeyUp(int);
             void onKeyDown(int);

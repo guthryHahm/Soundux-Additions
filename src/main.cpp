@@ -91,7 +91,8 @@ int main(int argc, char **arguments)
     gSettings = gConfig.settings;
 
 #if defined(__linux__)
-    gIcons = IconFetcher::createInstance();
+    if (!gHotKeys.usesWayland())
+        gIcons = IconFetcher::createInstance();
     gAudioBackend = AudioBackend::createInstance(gSettings.audioBackend);
 #elif defined(_WIN32)
     gWinSound = WinSound::createInstance();
@@ -127,6 +128,9 @@ int main(int argc, char **arguments)
 
     gGui->mainLoop();
 
+#if defined(__linux__)
+    gHotKeys.stop();
+#endif
     gAudio.destroy();
 #if defined(__linux__)
     if (gAudioBackend)

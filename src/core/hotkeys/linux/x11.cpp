@@ -20,6 +20,11 @@ namespace Soundux::Objects
     Display *display;
     void Hotkeys::listen()
     {
+        if (usesWayland())
+        {
+            listenWayland();
+            return;
+        }
         auto *displayenv = std::getenv("DISPLAY"); // NOLINT
         auto *x11Display = XOpenDisplay(displayenv);
 
@@ -121,6 +126,12 @@ namespace Soundux::Objects
 
     std::string Hotkeys::getKeyName(const int &key)
     {
+        constexpr int waylandKey = 0x10000000;
+        if (key & waylandKey)
+        {
+            const auto *name = XKeysymToString(static_cast<KeySym>(key & ~waylandKey));
+            return name ? name : "KEY_" + std::to_string(key);
+        }
         // TODO(curve): There is no Keysym for the mouse buttons and I couldn't find any way to get the name for the
         // mouse buttons so they'll just be named KEY_1 (1 is the Keycode). Maybe someone will be able to help me but I
         // just can't figure it out
@@ -146,11 +157,14 @@ namespace Soundux::Objects
     void Hotkeys::stop()
     {
         kill = true;
-        listener.join();
+        if (listener.joinable())
+            listener.join();
     }
 
     void Hotkeys::pressKeys(const std::vector<int> &keys)
     {
+        if (!display)
+            return;
         keysToPress = keys;
         for (const auto &key : keys)
         {
@@ -160,6 +174,8 @@ namespace Soundux::Objects
 
     void Hotkeys::releaseKeys(const std::vector<int> &keys)
     {
+        if (!display)
+            return;
         keysToPress.clear();
         for (const auto &key : keys)
         {

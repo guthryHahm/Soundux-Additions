@@ -176,6 +176,17 @@ cd build
 cmake ..
 cmake --build . --config Release
 ```
+
+On Wayland, global hotkeys require an XDG Desktop Portal backend that implements
+GlobalShortcuts, such as the KDE portal on supported Plasma releases. Install the
+desktop entry with the app so the portal can identify Soundux. Set hotkeys again
+in Soundux when migrating from an X11 or Windows configuration, then approve
+them in the desktop's shortcut dialog. Wayland supports one main key plus
+modifiers per shortcut. The desktop controls conflicts and the final key
+assignment, including keypad bindings for layouts 0 through 9.
+
+Raw multi-key and mouse-button chords and simulated push-to-talk are available
+on the original X11 path, but are not provided by the Wayland shortcut portal.
 To start the program
 ```sh
 ./soundux # .\soundux.exe on Windows

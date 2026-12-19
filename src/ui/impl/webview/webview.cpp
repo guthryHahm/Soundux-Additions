@@ -62,6 +62,35 @@ namespace Soundux::Objects
 
         exposeFunctions();
         fetchTranslations();
+#if defined(__linux__)
+        if (Globals::gHotKeys.usesWayland())
+        {
+            webview->injectCode(R"js(
+                window.addEventListener("keydown", function(event) {
+                    if (!window.sounduxWaylandCapture) return;
+                    event.preventDefault();
+                    event.stopImmediatePropagation();
+                    if (event.repeat || ["Control", "Alt", "Shift", "Meta", "AltGraph"].includes(event.key)) return;
+                    const keys = [];
+                    if (event.ctrlKey) keys.push("Control_L");
+                    if (event.altKey) keys.push("Alt_L");
+                    if (event.shiftKey) keys.push("Shift_L");
+                    if (event.metaKey) keys.push("Super_L");
+                    const special = {
+                        " ": "space", ArrowUp: "Up", ArrowDown: "Down", ArrowLeft: "Left",
+                        ArrowRight: "Right", PageUp: "Page_Up", PageDown: "Page_Down",
+                        Backspace: "BackSpace", Enter: "Return", ",": "comma", ".": "period",
+                        "/": "slash", ";": "semicolon", "'": "apostrophe", "[": "bracketleft",
+                        "]": "bracketright", "-": "minus", "=": "equal", "`": "grave"
+                    };
+                    let key = special[event.key] || event.key;
+                    if (/^Numpad[0-9]$/.test(event.code)) key = "KP_" + event.code.slice(-1);
+                    keys.push(key);
+                    window.sounduxCaptureWaylandShortcut(keys);
+                }, true);
+            )js");
+        }
+#endif
         webview->injectCode(R"js(
             window.sounduxDiagLog = function(message) {
                 if (window.sounduxNativeDiagLog) {
@@ -498,15 +527,30 @@ namespace Soundux::Objects
             newSettingsJson.get_to(newSettings);
             return changeSettings(newSettings);
         }));
-        webview->expose(Webview::Function("requestHotkey", [](bool state) { Globals::gHotKeys.shouldNotify(state); }));
-        webview->expose(Webview::Function("sounduxRequestRandomPitchHotkey", [this](bool state) {
-            capturingRandomPitchHotkey = state;
+        const auto requestCapture = [this](bool state) {
             Globals::gHotKeys.shouldNotify(state);
+#if defined(__linux__)
+            if (Globals::gHotKeys.usesWayland())
+                webview->runCode(state ? "window.sounduxWaylandCapture = true;" : "window.sounduxWaylandCapture = false;");
+#endif
+        };
+#if defined(__linux__)
+        webview->expose(Webview::Function("sounduxCaptureWaylandShortcut", [](const std::vector<std::string> &keys) {
+            Globals::gHotKeys.captureWaylandShortcut(keys);
         }));
-        webview->expose(Webview::Function("sounduxClearRandomPitchHotkey", [this]() {
+#endif
+        webview->expose(Webview::Function("requestHotkey", requestCapture));
+        webview->expose(Webview::Function("sounduxRequestRandomPitchHotkey", [this, requestCapture](bool state) {
+            capturingRandomPitchHotkey = state;
+            requestCapture(state);
+        }));
+        webview->expose(Webview::Function("sounduxClearRandomPitchHotkey", [this, requestCapture]() {
             capturingRandomPitchHotkey = false;
             Globals::gSettings.randomPitchHotkey.clear();
-            Globals::gHotKeys.shouldNotify(false);
+            requestCapture(false);
+#if defined(__linux__)
+            Globals::gHotKeys.configureWaylandShortcuts();
+#endif
             onSettingsChanged();
             return Globals::gSettings;
         }));
@@ -520,14 +564,17 @@ namespace Soundux::Objects
             onSettingsChanged();
             return Globals::gSettings;
         }));
-        webview->expose(Webview::Function("sounduxRequestRollingRecordingHotkey", [this](bool state) {
+        webview->expose(Webview::Function("sounduxRequestRollingRecordingHotkey", [this, requestCapture](bool state) {
             capturingRollingRecordingHotkey = state;
-            Globals::gHotKeys.shouldNotify(state);
+            requestCapture(state);
         }));
-        webview->expose(Webview::Function("sounduxClearRollingRecordingHotkey", [this]() {
+        webview->expose(Webview::Function("sounduxClearRollingRecordingHotkey", [this, requestCapture]() {
             capturingRollingRecordingHotkey = false;
             Globals::gSettings.rollingRecordingHotkey.clear();
-            Globals::gHotKeys.shouldNotify(false);
+            requestCapture(false);
+#if defined(__linux__)
+            Globals::gHotKeys.configureWaylandShortcuts();
+#endif
             onSettingsChanged();
             return Globals::gSettings;
         }));
@@ -544,7 +591,13 @@ namespace Soundux::Objects
             return savedPath.value_or(std::string());
         }));
         webview->expose(Webview::Function(
-            "setHotkey", [this](std::uint32_t id, const std::vector<int> &keys) { return setHotkey(id, keys); }));
+            "setHotkey", [this](std::uint32_t id, const std::vector<int> &keys) {
+                auto sound = setHotkey(id, keys);
+#if defined(__linux__)
+                Globals::gHotKeys.configureWaylandShortcuts();
+#endif
+                return sound;
+            }));
         webview->expose(Webview::Function("getHotkeySequence", [this](const std::vector<int> &keys) {
             return Globals::gHotKeys.getKeySequence(keys);
         }));
@@ -739,6 +792,7 @@ namespace Soundux::Objects
             if (!once)
             {
 #if defined(__linux__)
+                Globals::gHotKeys.configureWaylandShortcuts();
                 if (auto pulseBackend = std::dynamic_pointer_cast<PulseAudio>(Globals::gAudioBackend); pulseBackend)
                 {
                     //* We have to call this so that we can trigger an event in the frontend that switchOnConnect was
@@ -838,10 +892,17 @@ namespace Soundux::Objects
     }
     void WebView::onHotKeyReceived(const std::vector<int> &keys)
     {
+#if defined(__linux__)
+        if (Globals::gHotKeys.usesWayland())
+            webview->runCode("window.sounduxWaylandCapture = false;");
+#endif
         if (capturingRandomPitchHotkey.exchange(false))
         {
             Globals::gSettings.randomPitchHotkey = keys;
             Globals::gHotKeys.shouldNotify(false);
+#if defined(__linux__)
+            Globals::gHotKeys.configureWaylandShortcuts();
+#endif
             updateHotkeyLayoutUi();
             return;
         }
@@ -849,6 +910,9 @@ namespace Soundux::Objects
         {
             Globals::gSettings.rollingRecordingHotkey = keys;
             Globals::gHotKeys.shouldNotify(false);
+#if defined(__linux__)
+            Globals::gHotKeys.configureWaylandShortcuts();
+#endif
             updateHotkeyLayoutUi();
             return;
         }
@@ -943,6 +1007,9 @@ namespace Soundux::Objects
     Settings WebView::changeSettings(Settings newSettings)
     {
         auto rtn = Window::changeSettings(newSettings);
+#if defined(__linux__)
+        Globals::gHotKeys.configureWaylandShortcuts();
+#endif
         tray->update();
 
         return rtn;

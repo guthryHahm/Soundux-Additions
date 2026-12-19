@@ -119,7 +119,6 @@ namespace Soundux
         }
         void Hotkeys::onKeyDown(int key)
         {
-            const auto keyDownStart = std::chrono::steady_clock::now();
             if (std::find(keysToPress.begin(), keysToPress.end(), key) != keysToPress.end())
             {
                 return;
@@ -157,6 +156,12 @@ namespace Soundux
             }
 #endif
 
+            activateKeys(pressedKeys);
+        }
+
+        void Hotkeys::activateKeys(const std::vector<int> &pressedKeys)
+        {
+            const auto keyDownStart = std::chrono::steady_clock::now();
             if (!Globals::gSettings.stopHotkey.empty() && (pressedKeys == Globals::gSettings.stopHotkey ||
                                                            isCloseMatch(pressedKeys, Globals::gSettings.stopHotkey)))
             {
