@@ -3,6 +3,7 @@
 #include <X11/X.h>
 #include <X11/XKBlib.h>
 #include <X11/Xlib.h>
+#include <X11/keysym.h>
 #include <X11/extensions/XI2.h>
 #include <X11/extensions/XInput2.h>
 #include <X11/extensions/XTest.h>
@@ -10,6 +11,7 @@
 #include <cstdlib>
 #include <fancy.hpp>
 #include <thread>
+#include <poll.h>
 
 using namespace std::chrono_literals;
 
@@ -67,31 +69,54 @@ namespace Soundux::Objects
                 XNextEvent(display, &event);
                 auto *cookie = reinterpret_cast<XGenericEventCookie *>(&event.xcookie);
 
-                if (XGetEventData(display, cookie) && cookie->type == GenericEvent && cookie->extension == major_op &&
+                const bool hasData = XGetEventData(display, cookie);
+                if (hasData && cookie->type == GenericEvent && cookie->extension == major_op &&
                     (cookie->evtype == XI_RawKeyPress || cookie->evtype == XI_RawKeyRelease ||
                      cookie->evtype == XI_RawButtonPress || cookie->evtype == XI_RawButtonRelease))
                 {
                     auto *data = reinterpret_cast<XIRawEvent *>(cookie->data);
                     auto key = data->detail;
 
-                    if (key == 1)
-                        continue;
-
-                    if (cookie->evtype == XI_RawKeyPress || cookie->evtype == XI_RawButtonPress)
+                    if (key != 1 && (cookie->evtype == XI_RawKeyPress || cookie->evtype == XI_RawButtonPress))
                     {
                         onKeyDown(key);
                     }
-                    else if (cookie->evtype == XI_RawKeyRelease || cookie->evtype == XI_RawButtonRelease)
+                    else if (key != 1 && (cookie->evtype == XI_RawKeyRelease || cookie->evtype == XI_RawButtonRelease))
                     {
                         onKeyUp(key);
                     }
                 }
+                if (hasData)
+                    XFreeEventData(display, cookie);
             }
             else
             {
-                std::this_thread::sleep_for(100ms);
+                pollfd input{ConnectionNumber(display), POLLIN, 0};
+                poll(&input, 1, 100);
             }
         }
+    }
+
+    int Hotkeys::getLayoutShortcut(int key) const
+    {
+        if (!display)
+            return -1;
+
+        const auto leftAlt = XKeysymToKeycode(display, XK_Alt_L);
+        bool altPressed = false;
+        for (const auto pressed : pressedKeys)
+            altPressed |= leftAlt != 0 && pressed == leftAlt;
+        if (!altPressed)
+            return -1;
+
+        // XKB may put the numeric keypad symbol in either level.
+        for (int level = 0; level < 2; ++level)
+        {
+            const auto symbol = XkbKeycodeToKeysym(display, key, 0, level);
+            if (symbol >= XK_KP_0 && symbol <= XK_KP_9)
+                return static_cast<int>(symbol - XK_KP_0);
+        }
+        return -1;
     }
 
     std::string Hotkeys::getKeyName(const int &key)
@@ -100,6 +125,8 @@ namespace Soundux::Objects
         // mouse buttons so they'll just be named KEY_1 (1 is the Keycode). Maybe someone will be able to help me but I
         // just can't figure it out
 
+        if (!display)
+            return "KEY_" + std::to_string(key);
         KeySym s = XkbKeycodeToKeysym(display, key, 0, 0);
 
         if (s == NoSymbol)

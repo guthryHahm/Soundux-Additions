@@ -23,6 +23,9 @@ namespace Soundux
 
           private:
             void listen();
+#if defined(__linux__)
+            int getLayoutShortcut(int key) const;
+#endif
 
           public:
             void init();

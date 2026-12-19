@@ -148,6 +148,13 @@ namespace Soundux
                 Globals::gGui->onSettingsChanged();
                 return;
             }
+#elif defined(__linux__)
+            if (const auto layout = getLayoutShortcut(key); layout >= 0)
+            {
+                Globals::gSettings.hotkeyLayout = static_cast<std::uint32_t>(layout);
+                Globals::gGui->onSettingsChanged();
+                return;
+            }
 #endif
 
             if (!Globals::gSettings.stopHotkey.empty() && (pressedKeys == Globals::gSettings.stopHotkey ||

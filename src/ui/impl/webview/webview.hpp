@@ -15,6 +15,7 @@ namespace Soundux
             std::shared_ptr<Webview::Window> webview;
             std::atomic<bool> webviewRunning = false;
             std::atomic<bool> webviewLoaded = false;
+            std::thread recorderStartup;
             std::atomic<bool> capturingRandomPitchHotkey = false;
             std::atomic<bool> capturingRollingRecordingHotkey = false;
 

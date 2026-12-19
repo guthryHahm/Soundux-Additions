@@ -777,16 +777,14 @@ namespace Soundux::Objects
                     setupTray();
                 });
 
-#if defined(_WIN32)
-                std::thread([this] {
+                recorderStartup = std::thread([this] {
                     std::this_thread::sleep_for(std::chrono::milliseconds(1200));
                     if (webviewLoaded)
                     {
                         Globals::gAudio.startRollingRecording();
                         updateHotkeyLayoutUi();
                     }
-                }).detach();
-#endif
+                });
 
                 once = true;
             }
@@ -830,6 +828,8 @@ namespace Soundux::Objects
         webview->run();
         webviewRunning = false;
         webviewLoaded = false;
+        if (recorderStartup.joinable())
+            recorderStartup.join();
         if (tray)
         {
             tray->exit();
