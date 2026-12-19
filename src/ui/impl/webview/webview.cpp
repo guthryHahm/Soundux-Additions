@@ -273,6 +273,162 @@ namespace Soundux::Objects
                 }, 500);
             };
             window.sounduxInstallRandomPitchObserver();
+
+        )js");
+
+        webview->injectCode(R"js(
+            window.sounduxUpdateRecorderUi = function(status, path, sequence) {
+                window.sounduxRecorderState = { status: status || "Off", path: path || "", sequence: sequence || "" };
+                const displayId = "soundux-recorder-ui";
+                let display = document.getElementById(displayId);
+                if (!display) {
+                    display = document.createElement("div");
+                    display.id = displayId;
+                    display.style.position = "fixed";
+                    display.style.top = "27px";
+                    display.style.left = "430px";
+                    display.style.zIndex = "2147483647";
+                    display.style.padding = "4px 10px";
+                    display.style.borderRadius = "4px";
+                    display.style.font = "500 14px Roboto, Arial, sans-serif";
+                    display.style.background = "rgba(33, 33, 33, 0.88)";
+                    display.style.color = "#fff";
+                    display.style.pointerEvents = "none";
+                    display.style.boxShadow = "0 1px 4px rgba(0,0,0,.25)";
+                    document.body.appendChild(display);
+                }
+                if (display.textContent !== status) {
+                    display.textContent = status;
+                }
+
+                const existing = document.getElementById("soundux-recorder-settings");
+                const settingsGrid = document.querySelector(".settings-grid");
+                const activeDialog = document.querySelector(".v-dialog__content--active .v-card-text") ||
+                                     document.querySelector(".v-dialog .v-card-text");
+                const parent = settingsGrid || activeDialog;
+                if (!parent) {
+                    window.setTimeout(function() {
+                        const state = window.sounduxRecorderState;
+                        if (state && window.sounduxUpdateRecorderUi) {
+                            window.sounduxUpdateRecorderUi(state.status, state.path, state.sequence);
+                        }
+                    }, 100);
+                    return;
+                }
+
+                let panel = existing;
+                if (!panel) {
+                    panel = document.createElement("div");
+                    panel.id = "soundux-recorder-settings";
+                    panel.style.display = "flex";
+                    panel.style.alignItems = "center";
+                    panel.style.gap = "8px";
+                    panel.style.margin = "0";
+                    panel.style.flexWrap = "wrap";
+                    panel.style.minHeight = "32px";
+
+                    const pathLabel = document.createElement("span");
+                    pathLabel.textContent = "Rec Path:";
+                    pathLabel.style.font = "500 14px Roboto, Arial, sans-serif";
+                    panel.appendChild(pathLabel);
+
+                    const input = document.createElement("input");
+                    input.id = "soundux-recorder-path";
+                    input.type = "text";
+                    input.placeholder = "Recording folder";
+                    input.style.minWidth = "180px";
+                    input.style.maxWidth = "290px";
+                    input.style.flex = "1 1 180px";
+                    input.style.padding = "4px 8px";
+                    input.style.border = "1px solid rgba(255,255,255,.35)";
+                    input.style.borderRadius = "4px";
+                    input.style.color = "#fff";
+                    input.style.background = "rgba(255,255,255,.08)";
+                    input.onchange = function() {
+                        window.sounduxSetRollingRecordingPath &&
+                            window.sounduxSetRollingRecordingPath(input.value || "");
+                    };
+                    panel.appendChild(input);
+
+                    const hotkeyLabel = document.createElement("span");
+                    hotkeyLabel.textContent = "Rec Save:";
+                    hotkeyLabel.style.font = "500 14px Roboto, Arial, sans-serif";
+                    panel.appendChild(hotkeyLabel);
+
+                    const hotkey = document.createElement("button");
+                    hotkey.id = "soundux-recorder-hotkey";
+                    hotkey.type = "button";
+                    hotkey.style.padding = "4px 10px";
+                    hotkey.style.border = "1px solid rgba(255,255,255,.35)";
+                    hotkey.style.borderRadius = "4px";
+                    hotkey.style.color = "#fff";
+                    hotkey.style.background = "rgba(255,255,255,.08)";
+                    hotkey.onclick = function() {
+                        hotkey.textContent = "Press keys...";
+                        window.sounduxRequestRollingRecordingHotkey &&
+                            window.sounduxRequestRollingRecordingHotkey(true);
+                    };
+                    panel.appendChild(hotkey);
+
+                    const clear = document.createElement("button");
+                    clear.type = "button";
+                    clear.textContent = "X";
+                    clear.style.padding = "4px 8px";
+                    clear.style.border = "1px solid rgba(255,255,255,.35)";
+                    clear.style.borderRadius = "4px";
+                    clear.style.color = "#fff";
+                    clear.style.background = "rgba(255,255,255,.08)";
+                    clear.onclick = function() {
+                        window.sounduxClearRollingRecordingHotkey &&
+                            window.sounduxClearRollingRecordingHotkey();
+                    };
+                    panel.appendChild(clear);
+                }
+
+                if (settingsGrid) {
+                    if (panel.parentNode !== settingsGrid) {
+                        settingsGrid.insertBefore(panel, settingsGrid.lastElementChild);
+                    } else if (panel.nextElementSibling !== settingsGrid.lastElementChild) {
+                        settingsGrid.insertBefore(panel, settingsGrid.lastElementChild);
+                    }
+                } else if (panel.parentNode !== parent) {
+                    parent.appendChild(panel);
+                }
+
+                const input = document.getElementById("soundux-recorder-path");
+                if (input && document.activeElement !== input && input.value !== (path || "")) {
+                    input.value = path || "";
+                }
+                const hotkey = document.getElementById("soundux-recorder-hotkey");
+                if (hotkey) {
+                    const hotkeyText = sequence || "Set Hotkey";
+                    if (hotkey.textContent !== hotkeyText) {
+                        hotkey.textContent = hotkeyText;
+                    }
+                }
+            };
+
+            window.sounduxInstallRecorderObserver = function() {
+                if (window.sounduxRecorderObserverInstalled) {
+                    return;
+                }
+                window.sounduxRecorderObserverInstalled = true;
+                const observer = new MutationObserver(function() {
+                    const state = window.sounduxRecorderState;
+                    if (state) {
+                        window.sounduxUpdateRecorderUi(state.status, state.path, state.sequence);
+                    }
+                });
+                observer.observe(document.documentElement, { childList: true, subtree: true });
+                window.setInterval(function() {
+                    const state = window.sounduxRecorderState;
+                    if (state && document.querySelector(".settings-grid") &&
+                        !document.getElementById("soundux-recorder-settings")) {
+                        window.sounduxUpdateRecorderUi(state.status, state.path, state.sequence);
+                    }
+                }, 500);
+            };
+            window.sounduxInstallRecorderObserver();
         )js");
 
         webview->setCloseCallback([this]() { return onClose(); });
@@ -771,41 +927,7 @@ namespace Soundux::Objects
                          randomPitch + "," + randomPitchHotkeyJson +
                          ");"
                          "}"
-                         "if(!window.sounduxRecorderUi){"
-                         "window.sounduxRecorderUi=function(status,path,sequence){"
-                         "if(status&&typeof status.then==='function'){status.then(function(resolved){window.sounduxRecorderUi(resolved,path,sequence);});return;}"
-                         "var root=document.getElementById('soundux-recorder-ui');"
-                         "if(!root){"
-                         "root=document.createElement('div');root.id='soundux-recorder-ui';"
-                         "root.style.cssText='position:fixed;top:27px;left:430px;z-index:2147483647;display:flex;gap:8px;align-items:center;padding:4px 10px;border-radius:4px;font:500 14px Roboto,Arial,sans-serif;background:rgba(33,33,33,.88);color:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25)';"
-                         "var text=document.createElement('span');text.id='soundux-recorder-status';root.appendChild(text);"
-                         "document.body.appendChild(root);"
-                         "}"
-                         "var statusEl=document.getElementById('soundux-recorder-status');if(statusEl)statusEl.textContent=status;"
-                         "var grid=document.querySelector('.settings-grid');"
-                         "if(grid&&!document.getElementById('soundux-recorder-path-wrap')){"
-                         "var wrap=document.createElement('div');wrap.id='soundux-recorder-path-wrap';wrap.style.cssText='display:flex;gap:8px;align-items:center;min-height:32px;flex-wrap:wrap';"
-                         "var label=document.createElement('span');label.textContent='Rec Path:';wrap.appendChild(label);"
-                         "var input=document.createElement('input');input.id='soundux-recorder-path';input.type='text';input.placeholder='Recording folder';"
-                         "input.style.cssText='min-width:180px;max-width:290px;flex:1 1 180px;padding:4px 8px;border:1px solid rgba(255,255,255,.35);border-radius:4px;color:#fff;background:rgba(255,255,255,.08)';"
-                         "input.onchange=function(){if(window.sounduxSetRollingRecordingPath)window.sounduxSetRollingRecordingPath(input.value||'');};"
-                         "wrap.appendChild(input);"
-                         "var hotkeyLabel=document.createElement('span');hotkeyLabel.textContent='Rec Save:';wrap.appendChild(hotkeyLabel);"
-                         "var hotkey=document.createElement('button');hotkey.id='soundux-recorder-hotkey';hotkey.type='button';"
-                         "hotkey.style.cssText='padding:4px 10px;border:1px solid rgba(255,255,255,.35);border-radius:4px;color:#fff;background:rgba(255,255,255,.08)';"
-                         "hotkey.onclick=function(){hotkey.textContent='Press keys...';if(window.sounduxRequestRollingRecordingHotkey)window.sounduxRequestRollingRecordingHotkey(true);};"
-                         "wrap.appendChild(hotkey);"
-                         "var clear=document.createElement('button');clear.type='button';clear.textContent='X';"
-                         "clear.style.cssText='padding:4px 8px;border:1px solid rgba(255,255,255,.35);border-radius:4px;color:#fff;background:rgba(255,255,255,.08)';"
-                         "clear.onclick=function(){if(window.sounduxClearRollingRecordingHotkey)window.sounduxClearRollingRecordingHotkey();};"
-                         "wrap.appendChild(clear);"
-                         "grid.insertBefore(wrap,grid.lastElementChild);"
-                         "}"
-                         "var input=document.getElementById('soundux-recorder-path');if(input&&document.activeElement!==input&&input.value!==(path||''))input.value=path||'';"
-                         "var hotkey=document.getElementById('soundux-recorder-hotkey');if(hotkey){var text=sequence||'Set Hotkey';if(hotkey.textContent!==text)hotkey.textContent=text;}"
-                         "};"
-                         "}"
-                         "if(window.sounduxRecorderUi){window.sounduxRecorderUi(" +
+                         "if(window.sounduxUpdateRecorderUi){window.sounduxUpdateRecorderUi(" +
                          rollingRecorderStatusJson + "," + rollingRecordingPathJson + "," + rollingRecordingHotkeyJson +
                          ");}"
                          "})();");
