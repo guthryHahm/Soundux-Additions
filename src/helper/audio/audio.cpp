@@ -1,6 +1,15 @@
 #include "audio.hpp"
 #include <core/global/globals.hpp>
+#include <algorithm>
+#include <chrono>
+#include <cstring>
 #include <fancy.hpp>
+#include <filesystem>
+#include <iomanip>
+#include <helper/misc/misc.hpp>
+#include <random>
+#include <sstream>
+#include <vector>
 #if defined(_WIN32)
 #include <helper/misc/misc.hpp>
 #endif
@@ -10,9 +19,48 @@
 
 namespace Soundux::Objects
 {
+    namespace
+    {
+        constexpr ma_uint32 MixerSampleRate = 48000;
+        constexpr ma_uint32 RollingRecordingChannels = 2;
+        constexpr ma_uint32 RollingRecordingSeconds = 60;
+        constexpr ma_uint64 RollingRecordingFrames = MixerSampleRate * RollingRecordingSeconds;
+
+        // Change this to widen/narrow random pitch. Min is derived as 1 / max.
+        constexpr double RandomPitchMaxFactor = 2.0;
+
+        std::string createRecordingFilename()
+        {
+            const auto now = std::chrono::system_clock::now();
+            const auto nowTime = std::chrono::system_clock::to_time_t(now);
+            std::tm localTime{};
+#if defined(_WIN32)
+            localtime_s(&localTime, &nowTime);
+#else
+            localtime_r(&nowTime, &localTime);
+#endif
+            std::ostringstream stream;
+            stream << "soundux-recording-" << std::put_time(&localTime, "%Y%m%d-%H%M%S") << ".wav";
+            return stream.str();
+        }
+
+    } // namespace
+
 #if defined(_WIN32)
     using Soundux::Helpers::widen;
 #endif
+
+    double Audio::createRandomPitchFactor()
+    {
+        if (!Globals::gSettings.randomPitch)
+        {
+            return 1.0;
+        }
+
+        thread_local std::mt19937 rng{std::random_device{}()};
+        std::uniform_real_distribution<double> distribution(1.0 / RandomPitchMaxFactor, RandomPitchMaxFactor);
+        return distribution(rng);
+    }
 
     void Audio::setup()
     {
@@ -35,19 +83,331 @@ namespace Soundux::Objects
     }
     void Audio::destroy()
     {
+#if defined(_WIN32)
+        stopRollingRecording();
+        if (rollingRecordingInitialized)
+        {
+            ma_device_uninit(&rollingRecordingDevice);
+            rollingRecordingInitialized = false;
+        }
+#endif
         stopAll();
+        auto scopedMixers = mixers.scoped();
+        for (auto &mixer : *scopedMixers)
+        {
+            if (mixer.second->initialized)
+            {
+                ma_device_uninit(&mixer.second->device);
+                mixer.second->initialized = false;
+                mixer.second->started = false;
+            }
+        }
+        scopedMixers->clear();
+    }
+    bool Audio::startRollingRecording()
+    {
+#if defined(_WIN32)
+        if (rollingRecordingSaving)
+        {
+            return false;
+        }
+        if (!rollingRecordingInitialized)
+        {
+            {
+                std::lock_guard lock(rollingRecordingMutex);
+                rollingRecordingBuffer.assign(RollingRecordingFrames * RollingRecordingChannels, 0.f);
+                rollingRecordingWriteFrame = 0;
+                rollingRecordingFramesWritten = 0;
+            }
+
+            auto config = ma_device_config_init(ma_device_type_loopback);
+            config.dataCallback = rolling_recording_callback;
+            config.sampleRate = MixerSampleRate;
+            config.capture.format = ma_format_f32;
+            config.capture.channels = RollingRecordingChannels;
+            config.pUserData = this;
+
+            const auto initResult = ma_device_init(nullptr, &config, &rollingRecordingDevice);
+            if (initResult != MA_SUCCESS)
+            {
+                Fancy::fancy.logTime().failure() << "Failed to initialize rolling recorder: " << initResult
+                                                 << std::endl;
+                Helpers::logTiming("ROLLING_RECORDER init failed result=" + std::to_string(initResult));
+                return false;
+            }
+            rollingRecordingInitialized = true;
+            Helpers::logTiming("ROLLING_RECORDER init ok sampleRate=" + std::to_string(MixerSampleRate) +
+                               " channels=" + std::to_string(RollingRecordingChannels) +
+                               " seconds=" + std::to_string(RollingRecordingSeconds));
+        }
+
+        if (rollingRecordingActive)
+        {
+            return true;
+        }
+
+        const auto startResult = ma_device_start(&rollingRecordingDevice);
+        if (startResult != MA_SUCCESS)
+        {
+            Fancy::fancy.logTime().failure() << "Failed to start rolling recorder: " << startResult << std::endl;
+            Helpers::logTiming("ROLLING_RECORDER start failed result=" + std::to_string(startResult));
+            return false;
+        }
+        rollingRecordingActive = true;
+        Helpers::logTiming("ROLLING_RECORDER started");
+        return true;
+#else
+        return false;
+#endif
+    }
+    void Audio::stopRollingRecording()
+    {
+#if defined(_WIN32)
+        if (rollingRecordingInitialized && rollingRecordingActive)
+        {
+            ma_device_stop(&rollingRecordingDevice);
+            rollingRecordingActive = false;
+            Helpers::logTiming("ROLLING_RECORDER stopped");
+        }
+#endif
+    }
+    bool Audio::isRollingRecording() const
+    {
+        return rollingRecordingActive;
+    }
+    bool Audio::isSavingRollingRecording() const
+    {
+        return rollingRecordingSaving;
+    }
+    std::optional<std::string> Audio::saveRollingRecording(const std::filesystem::path &directory)
+    {
+#if defined(_WIN32)
+        if (rollingRecordingSaving.exchange(true))
+        {
+            return std::nullopt;
+        }
+
+        const bool shouldRestart = rollingRecordingActive || rollingRecordingInitialized;
+        stopRollingRecording();
+
+        std::vector<float> snapshot;
+        std::uint64_t framesToWrite = 0;
+        {
+            std::lock_guard lock(rollingRecordingMutex);
+            if (rollingRecordingBuffer.empty())
+            {
+                rollingRecordingSaving = false;
+                if (shouldRestart)
+                {
+                    startRollingRecording();
+                }
+                return std::nullopt;
+            }
+
+            framesToWrite = std::min<std::uint64_t>(rollingRecordingFramesWritten, RollingRecordingFrames);
+            snapshot.resize(framesToWrite * RollingRecordingChannels);
+            const auto startFrame = rollingRecordingFramesWritten > framesToWrite
+                                        ? rollingRecordingWriteFrame
+                                        : 0;
+            for (std::uint64_t frame = 0; frame < framesToWrite; ++frame)
+            {
+                const auto sourceFrame = (startFrame + frame) % RollingRecordingFrames;
+                const auto sourceSample = sourceFrame * RollingRecordingChannels;
+                const auto targetSample = frame * RollingRecordingChannels;
+                std::memcpy(snapshot.data() + targetSample,
+                            rollingRecordingBuffer.data() + sourceSample,
+                            RollingRecordingChannels * sizeof(float));
+            }
+        }
+
+        if (framesToWrite == 0)
+        {
+            rollingRecordingSaving = false;
+            if (shouldRestart)
+            {
+                startRollingRecording();
+            }
+            return std::nullopt;
+        }
+
+        std::error_code directoryError;
+        std::filesystem::create_directories(directory, directoryError);
+        if (directoryError)
+        {
+            rollingRecordingSaving = false;
+            if (shouldRestart)
+            {
+                startRollingRecording();
+            }
+            return std::nullopt;
+        }
+
+        const auto outputPath = directory / createRecordingFilename();
+        ma_encoder encoder{};
+        const auto encoderConfig =
+            ma_encoder_config_init(ma_encoding_format_wav, ma_format_f32, RollingRecordingChannels, MixerSampleRate);
+
+#if defined(_WIN32)
+        auto initResult = ma_encoder_init_file_w(outputPath.wstring().c_str(), &encoderConfig, &encoder);
+#else
+        auto initResult = ma_encoder_init_file(outputPath.string().c_str(), &encoderConfig, &encoder);
+#endif
+        if (initResult != MA_SUCCESS)
+        {
+            Fancy::fancy.logTime().failure() << "Failed to initialize rolling recording encoder: " << initResult
+                                             << std::endl;
+            Helpers::logTiming("ROLLING_RECORDER encoder init failed result=" + std::to_string(initResult));
+            rollingRecordingSaving = false;
+            if (shouldRestart)
+            {
+                startRollingRecording();
+            }
+            return std::nullopt;
+        }
+
+        ma_uint64 framesWritten{};
+        const auto writeResult = ma_encoder_write_pcm_frames(&encoder, snapshot.data(), framesToWrite, &framesWritten);
+        ma_encoder_uninit(&encoder);
+
+        rollingRecordingSaving = false;
+        if (shouldRestart)
+        {
+            startRollingRecording();
+        }
+
+        if (writeResult != MA_SUCCESS || framesWritten != framesToWrite)
+        {
+            Fancy::fancy.logTime().failure() << "Failed to write rolling recording: " << writeResult << std::endl;
+            Helpers::logTiming("ROLLING_RECORDER write failed result=" + std::to_string(writeResult) +
+                               " framesWritten=" + std::to_string(framesWritten) +
+                               " framesExpected=" + std::to_string(framesToWrite));
+            return std::nullopt;
+        }
+
+        Helpers::logTiming("ROLLING_RECORDER saved path=" + outputPath.string() +
+                           " frames=" + std::to_string(framesWritten));
+        return outputPath.string();
+#else
+        return std::nullopt;
+#endif
+    }
+    std::optional<std::shared_ptr<AudioMixer>> Audio::getMixer(const AudioDevice &playbackDevice)
+    {
+        const auto key = playbackDevice.name;
+        auto scopedMixers = mixers.scoped();
+        auto existing = scopedMixers->find(key);
+        if (existing != scopedMixers->end())
+        {
+            Helpers::logTiming("PERF Audio mixer cache hit for " + playbackDevice.name);
+            return existing->second;
+        }
+
+        const auto mixerCreateStart = std::chrono::steady_clock::now();
+        Helpers::logTiming("PERF Audio mixer cache miss for " + playbackDevice.name);
+        auto mixer = std::make_shared<AudioMixer>();
+        mixer->playbackDevice = playbackDevice;
+
+        auto config = ma_device_config_init(ma_device_type_playback);
+        config.dataCallback = mixer_callback;
+        config.periodSizeInMilliseconds = 2;
+        config.sampleRate = MixerSampleRate;
+        config.playback.format = ma_format_f32;
+        config.playback.channels = 2;
+        config.pUserData = mixer.get();
+        config.playback.pDeviceID = &mixer->playbackDevice.raw.id;
+
+        const auto deviceInitStart = std::chrono::steady_clock::now();
+        const auto deviceInitResult = ma_device_init(nullptr, &config, &mixer->device);
+        const auto deviceInitEnd = std::chrono::steady_clock::now();
+        Helpers::logTiming("Audio mixer device init for " + playbackDevice.name + " took " +
+                           std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(deviceInitEnd -
+                                                                                                 deviceInitStart)
+                                              .count()) +
+                           "us");
+        if (deviceInitResult != MA_SUCCESS)
+        {
+            Fancy::fancy.logTime().failure() << "Failed to create mixer device for " << playbackDevice.name
+                                             << std::endl;
+            return std::nullopt;
+        }
+        mixer->initialized = true;
+
+        const auto deviceStartStart = std::chrono::steady_clock::now();
+        const auto deviceStartResult = ma_device_start(&mixer->device);
+        const auto deviceStartEnd = std::chrono::steady_clock::now();
+        Helpers::logTiming("Audio mixer device start for " + playbackDevice.name + " took " +
+                           std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(deviceStartEnd -
+                                                                                                 deviceStartStart)
+                                              .count()) +
+                           "us");
+        if (deviceStartResult != MA_SUCCESS)
+        {
+            ma_device_uninit(&mixer->device);
+            mixer->initialized = false;
+            Fancy::fancy.logTime().failure() << "Failed to start mixer device for " << playbackDevice.name
+                                             << std::endl;
+            return std::nullopt;
+        }
+        mixer->started = true;
+
+        scopedMixers->emplace(key, mixer);
+        const auto mixerCreateEnd = std::chrono::steady_clock::now();
+        Helpers::logTiming("PERF Audio mixer create total for " + playbackDevice.name + " took " +
+                           std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(mixerCreateEnd -
+                                                                                                 mixerCreateStart)
+                                              .count()) +
+                           "us");
+        return mixer;
     }
     std::optional<PlayingSound> Audio::play(const Objects::Sound &sound,
-                                            const std::optional<Objects::AudioDevice> &playbackDevice)
+                                            const std::optional<Objects::AudioDevice> &playbackDevice,
+                                            const std::optional<double> &requestedPitchFactor)
     {
         static std::atomic<std::uint64_t> id = 0;
+        const auto audioPlayStart = std::chrono::steady_clock::now();
+        const auto selectedPlaybackDevice = playbackDevice ? *playbackDevice : defaultPlayback;
 
+        const auto decoderAllocStart = std::chrono::steady_clock::now();
         auto *decoder = new ma_decoder;
+        const auto decoderAllocEnd = std::chrono::steady_clock::now();
+        Helpers::logTiming("Audio::play decoder allocation for " + sound.path + " took " +
+                           std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(
+                                              decoderAllocEnd - decoderAllocStart)
+                                              .count()) +
+                           "us");
+
+        const auto pitchFactor = requestedPitchFactor.value_or(createRandomPitchFactor());
+        const auto decoderSampleRate =
+            static_cast<ma_uint32>(std::max<double>(1.0, static_cast<double>(MixerSampleRate) / pitchFactor));
+        Helpers::logTiming("Audio::play random pitch for " + sound.path + " enabled=" +
+                           std::to_string(Globals::gSettings.randomPitch) +
+                           " factor=" + std::to_string(pitchFactor) +
+                           " decoderSampleRate=" + std::to_string(decoderSampleRate));
+
+        ma_decoder_config decoderConfig = ma_decoder_config_init(ma_format_f32, 2, decoderSampleRate);
+        const auto decoderInitStart = std::chrono::steady_clock::now();
 #if defined(_WIN32)
-        auto res = ma_decoder_init_file_w(widen(sound.path).c_str(), nullptr, decoder);
+        const auto widenStart = std::chrono::steady_clock::now();
+        auto widePath = widen(sound.path);
+        const auto widenEnd = std::chrono::steady_clock::now();
+        Helpers::logTiming("Audio::play path widen for " + sound.path + " took " +
+                           std::to_string(
+                               std::chrono::duration_cast<std::chrono::microseconds>(widenEnd - widenStart).count()) +
+                           "us");
+        auto res = ma_decoder_init_file_w(widePath.c_str(), &decoderConfig, decoder);
 #else
-        auto res = ma_decoder_init_file(sound.path.c_str(), nullptr, decoder);
+        auto res = ma_decoder_init_file(sound.path.c_str(), &decoderConfig, decoder);
 #endif
+        const auto decoderInitEnd = std::chrono::steady_clock::now();
+        Helpers::logTiming("Audio::play decoder init for " + sound.path + " took " +
+                           std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(decoderInitEnd -
+                                                                                                 decoderInitStart)
+                                              .count()) +
+                           "us");
+        Fancy::fancy.logTime().message()
+            << "Audio::play decoder init for " << sound.path << " took "
+            << std::chrono::duration_cast<std::chrono::microseconds>(decoderInitEnd - decoderInitStart).count()
+            << "us" << std::endl;
 
         if (res != MA_SUCCESS)
         {
@@ -58,89 +418,70 @@ namespace Soundux::Objects
             return std::nullopt;
         }
 
-        auto *device = new ma_device;
-        auto config = ma_device_config_init(ma_device_type_playback);
-
         ma_uint64 length_in_pcm_frames{};
+        const auto lengthStart = std::chrono::steady_clock::now();
         ma_decoder_get_length_in_pcm_frames(decoder, &length_in_pcm_frames);
+        const auto lengthEnd = std::chrono::steady_clock::now();
+        Helpers::logTiming("Audio::play length read for " + sound.path + " took " +
+                           std::to_string(
+                               std::chrono::duration_cast<std::chrono::microseconds>(lengthEnd - lengthStart).count()) +
+                           "us");
+        Fancy::fancy.logTime().message()
+            << "Audio::play length read for " << sound.path << " took "
+            << std::chrono::duration_cast<std::chrono::microseconds>(lengthEnd - lengthStart).count() << "us"
+            << std::endl;
 
-        config.dataCallback = data_callback;
-        config.periodSizeInMilliseconds = 100;
-        config.sampleRate = decoder->outputSampleRate;
-        config.playback.format = decoder->outputFormat;
-        config.playback.channels = decoder->outputChannels;
+        const auto mixerLookupStart = std::chrono::steady_clock::now();
+        auto mixer = getMixer(selectedPlaybackDevice);
+        const auto mixerLookupEnd = std::chrono::steady_clock::now();
+        Helpers::logTiming("Audio::play mixer lookup/init for " + sound.path + " took " +
+                           std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(mixerLookupEnd -
+                                                                                                 mixerLookupStart)
+                                              .count()) +
+                           "us");
+        if (!mixer)
+        {
+            ma_decoder_uninit(decoder);
+            delete decoder;
 
+            return std::nullopt;
+        }
+
+        auto soundId = static_cast<std::uint32_t>(++id);
         auto pSound = std::make_shared<PlayingSound>();
-        config.pUserData = reinterpret_cast<void *>(static_cast<PlayingSound *>(pSound.get()));
-
-        if (playbackDevice)
-        {
-            config.playback.pDeviceID = &playbackDevice->raw.id;
-        }
-        else
-        {
-            config.playback.pDeviceID = &defaultPlayback.raw.id;
-        }
-
-        if (ma_device_init(nullptr, &config, device) != MA_SUCCESS)
-        {
-            Fancy::fancy.logTime().failure() << "Failed to create device" << std::endl;
-            ma_decoder_uninit(decoder);
-            delete decoder;
-            delete device;
-
-            return std::nullopt;
-        }
-
-        if (playbackDevice)
-        {
-            if (sound.remoteVolume)
-            {
-                device->masterVolumeFactor = static_cast<float>(*sound.remoteVolume) / 100.f;
-            }
-            else
-            {
-                device->masterVolumeFactor = static_cast<float>(Globals::gSettings.remoteVolume) / 100.f;
-            }
-        }
-        else
-        {
-            if (sound.localVolume)
-            {
-                device->masterVolumeFactor = static_cast<float>(*sound.localVolume) / 100.f;
-            }
-            else
-            {
-                device->masterVolumeFactor = static_cast<float>(Globals::gSettings.localVolume) / 100.f;
-            }
-        }
-
-        if (ma_device_start(device) != MA_SUCCESS)
-        {
-            ma_device_uninit(device);
-            ma_decoder_uninit(decoder);
-
-            delete device;
-            delete decoder;
-
-            Fancy::fancy.logTime().warning() << "Failed to play sound " << sound.path << std::endl;
-
-            return std::nullopt;
-        }
-
-        auto soundId = ++id;
 
         pSound->id = soundId;
         pSound->sound = sound;
-        pSound->raw.device = device;
+        pSound->raw.device = &(*mixer)->device;
         pSound->raw.decoder = decoder;
+        pSound->raw.mixer = mixer->get();
         pSound->length = length_in_pcm_frames;
-        pSound->sampleRate = config.sampleRate;
-        pSound->playbackDevice = playbackDevice ? *playbackDevice : defaultPlayback;
+        pSound->sampleRate = MixerSampleRate;
+        pSound->pitchFactor = pitchFactor;
+        pSound->playbackDevice = selectedPlaybackDevice;
         pSound->lengthInMs = static_cast<std::uint64_t>(static_cast<double>(pSound->length) /
-                                                        static_cast<double>(config.sampleRate) * 1000);
+                                                        static_cast<double>(pSound->sampleRate) * 1000);
+        pSound->queuedAt = std::chrono::steady_clock::now();
 
+        const auto emplaceStart = std::chrono::steady_clock::now();
         playingSounds->emplace(soundId, pSound);
+        const auto emplaceEnd = std::chrono::steady_clock::now();
+        Helpers::logTiming("Audio::play playingSounds insert for " + sound.path + " took " +
+                           std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(
+                                              emplaceEnd - emplaceStart)
+                                              .count()) +
+                           "us");
+
+        const auto audioPlayEnd = std::chrono::steady_clock::now();
+        Helpers::logTiming("Audio::play total for " + sound.path + " took " +
+                           std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(audioPlayEnd -
+                                                                                                 audioPlayStart)
+                                              .count()) +
+                           "us");
+        Fancy::fancy.logTime().message()
+            << "Audio::play total for " << sound.path << " took "
+            << std::chrono::duration_cast<std::chrono::microseconds>(audioPlayEnd - audioPlayStart).count()
+            << "us" << std::endl;
         return *pSound;
     }
     void Audio::stopAll()
@@ -149,13 +490,12 @@ namespace Soundux::Objects
         while (!scoped->empty())
         {
             auto &sound = scoped->begin()->second;
-            if (sound->raw.device && sound->raw.decoder)
+            if (sound->raw.decoder)
             {
-                ma_device_uninit(sound->raw.device);
                 ma_decoder_uninit(sound->raw.decoder);
+                delete sound->raw.decoder.load();
             }
 
-            sound->raw.device = nullptr;
             sound->raw.decoder = nullptr;
 
             scoped->erase(sound->id);
@@ -167,13 +507,12 @@ namespace Soundux::Objects
         if (scoped->find(soundId) != scoped->end())
         {
             auto &sound = scoped->at(soundId);
-            if (sound->raw.device && sound->raw.decoder)
+            if (sound->raw.decoder)
             {
-                ma_device_uninit(sound->raw.device);
                 ma_decoder_uninit(sound->raw.decoder);
+                delete sound->raw.decoder.load();
             }
 
-            sound->raw.device = nullptr;
             sound->raw.decoder = nullptr;
 
             scoped->erase(sound->id);
@@ -193,10 +532,6 @@ namespace Soundux::Objects
 
             if (!sound->paused)
             {
-                if (ma_device_get_state(sound->raw.device) == ma_device_state_started)
-                {
-                    ma_device_stop(sound->raw.device);
-                }
                 sound->paused = true;
             }
 
@@ -231,10 +566,6 @@ namespace Soundux::Objects
 
             if (sound->paused)
             {
-                if (ma_device_get_state(sound->raw.device) == ma_device_state_stopped)
-                {
-                    ma_device_start(sound->raw.device);
-                }
                 sound->paused = false;
             }
 
@@ -250,8 +581,13 @@ namespace Soundux::Objects
         auto scoped = playingSounds.scoped();
         if (scoped->find(sound.id) != scoped->end())
         {
-            ma_device_uninit(sound.raw.device);
-            ma_decoder_uninit(sound.raw.decoder);
+            auto &currentSound = scoped->at(sound.id);
+            if (currentSound->raw.decoder)
+            {
+                ma_decoder_uninit(currentSound->raw.decoder);
+                delete currentSound->raw.decoder.load();
+                currentSound->raw.decoder = nullptr;
+            }
 
             sound.raw.device = nullptr;
             sound.raw.decoder = nullptr;
@@ -325,8 +661,33 @@ namespace Soundux::Objects
             return;
         }
 
+        const auto callbackStart = std::chrono::steady_clock::now();
+        if (!sound->firstCallbackLogged.exchange(true))
+        {
+            Helpers::logTiming("Audio callback first entry for " + sound->sound.path + " after " +
+                               std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(
+                                                  callbackStart - sound->queuedAt)
+                                                  .count()) +
+                               "us");
+        }
+
         ma_uint64 readFrames{};
+        const auto readStart = std::chrono::steady_clock::now();
         ma_decoder_read_pcm_frames(sound->raw.decoder, output, frameCount, &readFrames);
+        const auto readEnd = std::chrono::steady_clock::now();
+
+        if (readFrames > 0 && !sound->firstFramesLogged.exchange(true))
+        {
+            Helpers::logTiming("Audio callback first frames for " + sound->sound.path + " after " +
+                               std::to_string(
+                                   std::chrono::duration_cast<std::chrono::microseconds>(readEnd - sound->queuedAt)
+                                       .count()) +
+                               "us; decoder read took " +
+                               std::to_string(
+                                   std::chrono::duration_cast<std::chrono::microseconds>(readEnd - readStart).count()) +
+                               "us; frameCount=" + std::to_string(frameCount) +
+                               "; readFrames=" + std::to_string(readFrames));
+        }
 
         if (sound->shouldSeek)
         {
@@ -352,34 +713,184 @@ namespace Soundux::Objects
             }
         }
     }
+    void Audio::mixer_callback(ma_device *device, void *output, [[maybe_unused]] const void *input,
+                               std::uint32_t frameCount)
+    {
+        auto *mixer = reinterpret_cast<AudioMixer *>(device->pUserData);
+        if (!mixer)
+        {
+            return;
+        }
+
+        auto *out = static_cast<float *>(output);
+        std::fill(out, out + (frameCount * device->playback.channels), 0.f);
+
+        std::vector<PlayingSound> finishedSounds;
+        {
+            auto scoped = Globals::gAudio.playingSounds.scoped();
+            thread_local std::vector<float> readBuffer;
+            readBuffer.resize(frameCount * device->playback.channels);
+            for (auto &entry : *scoped)
+            {
+                auto &sound = entry.second;
+                if (sound->raw.mixer.load() != mixer || !sound->raw.decoder || sound->paused)
+                {
+                    continue;
+                }
+
+                if (sound->shouldSeek)
+                {
+                    ma_decoder_seek_to_pcm_frame(sound->raw.decoder, sound->seekTo);
+                    Globals::gAudio.onSoundSeeked(sound.get(), sound->seekTo);
+                }
+
+                const auto callbackStart = std::chrono::steady_clock::now();
+                if (!sound->firstCallbackLogged.exchange(true))
+                {
+                    Helpers::logTiming("Audio mixer first callback for " + sound->sound.path + " after " +
+                                       std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(
+                                                          callbackStart - sound->queuedAt)
+                                                          .count()) +
+                                       "us");
+                }
+
+                ma_uint64 readFrames{};
+                const auto readStart = std::chrono::steady_clock::now();
+                ma_decoder_read_pcm_frames(sound->raw.decoder, readBuffer.data(), frameCount, &readFrames);
+                const auto readEnd = std::chrono::steady_clock::now();
+
+                if (readFrames > 0 && !sound->firstFramesLogged.exchange(true))
+                {
+                    Helpers::logTiming("Audio mixer first frames for " + sound->sound.path + " after " +
+                                       std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(
+                                                          readEnd - sound->queuedAt)
+                                                          .count()) +
+                                       "us; decoder read took " +
+                                       std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(readEnd -
+                                                                                                             readStart)
+                                                          .count()) +
+                                       "us; frameCount=" + std::to_string(frameCount) +
+                                       "; readFrames=" + std::to_string(readFrames));
+                }
+
+                const auto volume =
+                    sound->playbackDevice.isDefault
+                        ? static_cast<float>(sound->sound.localVolume ? *sound->sound.localVolume
+                                                                      : Globals::gSettings.localVolume) /
+                              100.f
+                        : static_cast<float>(sound->sound.remoteVolume ? *sound->sound.remoteVolume
+                                                                       : Globals::gSettings.remoteVolume) /
+                              100.f;
+                const auto samplesRead = readFrames * device->playback.channels;
+                for (std::uint64_t i = 0; i < samplesRead; ++i)
+                {
+                    out[i] += readBuffer[i] * volume;
+                }
+
+                if (sound->playbackDevice.isDefault && readFrames > 0)
+                {
+                    Globals::gAudio.onSoundProgressed(sound.get(), readFrames);
+                }
+
+                if (readFrames <= 0)
+                {
+                    if (sound->repeat)
+                    {
+                        ma_decoder_seek_to_pcm_frame(sound->raw.decoder, 0);
+                        Globals::gAudio.onSoundSeeked(sound.get(), 0);
+                    }
+                    else
+                    {
+                        finishedSounds.emplace_back(*sound);
+                    }
+                }
+            }
+        }
+
+        for (const auto &sound : finishedSounds)
+        {
+            Globals::gQueue.push_unique(sound.id, [sound] { Globals::gAudio.onFinished(sound); });
+        }
+    }
+    void Audio::rolling_recording_callback(ma_device *device, [[maybe_unused]] void *output, const void *input,
+                                           std::uint32_t frameCount)
+    {
+        auto *audio = reinterpret_cast<Audio *>(device->pUserData);
+        if (!audio || !input)
+        {
+            return;
+        }
+
+        auto *samples = static_cast<const float *>(input);
+        std::lock_guard lock(audio->rollingRecordingMutex);
+        if (audio->rollingRecordingBuffer.empty())
+        {
+            return;
+        }
+
+        std::uint32_t framesRemaining = frameCount;
+        std::uint32_t sourceFrame = 0;
+        while (framesRemaining > 0)
+        {
+            const auto targetFrame = audio->rollingRecordingWriteFrame % RollingRecordingFrames;
+            const auto framesUntilWrap = static_cast<std::uint32_t>(RollingRecordingFrames - targetFrame);
+            const auto framesToCopy = (std::min)(framesRemaining, framesUntilWrap);
+            const auto targetSample = targetFrame * RollingRecordingChannels;
+            const auto sourceSample = static_cast<std::uint64_t>(sourceFrame) * RollingRecordingChannels;
+            std::memcpy(audio->rollingRecordingBuffer.data() + targetSample,
+                        samples + sourceSample,
+                        static_cast<std::size_t>(framesToCopy) * RollingRecordingChannels * sizeof(float));
+
+            audio->rollingRecordingWriteFrame =
+                (audio->rollingRecordingWriteFrame + framesToCopy) % RollingRecordingFrames;
+            audio->rollingRecordingFramesWritten += framesToCopy;
+            sourceFrame += framesToCopy;
+            framesRemaining -= framesToCopy;
+        }
+    }
     std::vector<AudioDevice> Audio::getAudioDevices()
     {
+        Helpers::logTiming("AUDIO_DEVICE_DIAG getAudioDevices begin");
         std::string defaultName;
         {
             ma_device device;
             ma_device_config deviceConfig = ma_device_config_init(ma_device_type_playback);
-            ma_device_init(nullptr, &deviceConfig, &device);
+            const auto defaultResult = ma_device_init(nullptr, &deviceConfig, &device);
+            if (defaultResult == MA_SUCCESS)
+            {
+                Helpers::logTiming("AUDIO_DEVICE_DIAG default playback device=" + std::string(device.playback.name));
 
-            defaultName = device.playback.name;
+                defaultName = device.playback.name;
 
-            ma_device_uninit(&device);
+                ma_device_uninit(&device);
+            }
+            else
+            {
+                Helpers::logTiming("AUDIO_DEVICE_DIAG default playback init failed result=" +
+                                   std::to_string(defaultResult));
+            }
         }
 
         ma_context context;
 
         if (ma_context_init(nullptr, 0, nullptr, &context) != MA_SUCCESS)
         {
+            Helpers::logTiming("AUDIO_DEVICE_DIAG context init failed");
             Fancy::fancy.logTime().failure() << "Failed to initialize context" << std::endl;
             return {};
         }
+        Helpers::logTiming("AUDIO_DEVICE_DIAG context init ok");
 
         ma_device_info *pPlayBackDeviceInfos{};
         ma_uint32 deviceCount{};
 
         ma_result result = ma_context_get_devices(&context, &pPlayBackDeviceInfos, &deviceCount, nullptr, nullptr);
+        Helpers::logTiming("AUDIO_DEVICE_DIAG ma_context_get_devices result=" + std::to_string(result) +
+                           " count=" + std::to_string(deviceCount));
         if (result != MA_SUCCESS)
         {
             Fancy::fancy.logTime().failure() << "Failed to get playback devices!" << std::endl;
+            ma_context_uninit(&context);
             return {};
         }
 
@@ -393,6 +904,8 @@ namespace Soundux::Objects
             device.name = rawDevice.name;
             device.isDefault = rawDevice.name == defaultName;
 
+            Helpers::logTiming("AUDIO_DEVICE_DIAG device index=" + std::to_string(i) + " name=" + device.name +
+                               " default=" + std::to_string(device.isDefault));
             playBackDevices.emplace_back(device);
         }
 
@@ -409,6 +922,7 @@ namespace Soundux::Objects
             }
         }
 
+        Helpers::logTiming("AUDIO_DEVICE_DIAG getAudioDevices end returned=" + std::to_string(playBackDevices.size()));
         return playBackDevices;
     }
 #if defined(_WIN32)
@@ -447,6 +961,7 @@ namespace Soundux::Objects
         lengthInMs = other.lengthInMs;
         readFrames = other.readFrames;
         sampleRate = other.sampleRate;
+        pitchFactor = other.pitchFactor;
 
         id = other.id;
         sound = other.sound;
@@ -457,9 +972,13 @@ namespace Soundux::Objects
         repeat.store(other.repeat);
         readInMs.store(other.readInMs);
         shouldSeek.store(other.shouldSeek);
+        queuedAt = other.queuedAt;
+        firstCallbackLogged.store(other.firstCallbackLogged.load());
+        firstFramesLogged.store(other.firstFramesLogged.load());
 
         raw.device.store(other.raw.device);
         raw.decoder.store(other.raw.decoder);
+        raw.mixer.store(other.raw.mixer);
         playbackDevice = other.playbackDevice;
     }
     PlayingSound &PlayingSound::operator=(const PlayingSound &other)
@@ -473,6 +992,7 @@ namespace Soundux::Objects
         lengthInMs = other.lengthInMs;
         readFrames = other.readFrames;
         sampleRate = other.sampleRate;
+        pitchFactor = other.pitchFactor;
 
         id = other.id;
         sound = other.sound;
@@ -483,9 +1003,13 @@ namespace Soundux::Objects
         repeat.store(other.repeat);
         readInMs.store(other.readInMs);
         shouldSeek.store(other.shouldSeek);
+        queuedAt = other.queuedAt;
+        firstCallbackLogged.store(other.firstCallbackLogged.load());
+        firstFramesLogged.store(other.firstFramesLogged.load());
 
         raw.device.store(other.raw.device);
         raw.decoder.store(other.raw.decoder);
+        raw.mixer.store(other.raw.mixer);
         playbackDevice = other.playbackDevice;
 
         return *this;

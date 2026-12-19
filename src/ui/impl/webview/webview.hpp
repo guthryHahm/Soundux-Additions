@@ -2,6 +2,7 @@
 #include <tray.hpp>
 #include <ui/ui.hpp>
 #include <webview.hpp>
+#include <atomic>
 
 namespace Soundux
 {
@@ -12,6 +13,10 @@ namespace Soundux
           private:
             std::shared_ptr<Tray::Tray> tray;
             std::shared_ptr<Webview::Window> webview;
+            std::atomic<bool> webviewRunning = false;
+            std::atomic<bool> webviewLoaded = false;
+            std::atomic<bool> capturingRandomPitchHotkey = false;
+            std::atomic<bool> capturingRollingRecordingHotkey = false;
 
             bool onClose();
             void exposeFunctions();
@@ -19,6 +24,9 @@ namespace Soundux
 
             void setupTray();
             void fetchTranslations();
+            void updateHotkeyLayoutUi();
+            std::string getRandomPitchHotkeySequence() const;
+            std::string getRollingRecordingHotkeySequence() const;
 
             void onAllSoundsFinished() override;
             Settings changeSettings(Settings newSettings) override;

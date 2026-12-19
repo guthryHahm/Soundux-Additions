@@ -1,5 +1,6 @@
 #include "ui.hpp"
 #include <core/global/globals.hpp>
+#include <chrono>
 #include <cstdint>
 #include <fancy.hpp>
 #include <filesystem>
@@ -85,6 +86,7 @@ namespace Soundux::Objects
                 {
                     sound.id = oldSound->id;
                     sound.hotkeys = oldSound->hotkeys;
+                    sound.hotkeyLayouts = oldSound->hotkeyLayouts;
                     sound.isFavorite = oldSound->isFavorite;
                     sound.localVolume = oldSound->localVolume;
                     sound.remoteVolume = oldSound->remoteVolume;
@@ -206,9 +208,21 @@ namespace Soundux::Objects
 #if defined(__linux__)
     std::optional<PlayingSound> Window::playSound(const std::uint32_t &id)
     {
+        const auto playSoundStart = std::chrono::steady_clock::now();
+        const auto lookupStart = std::chrono::steady_clock::now();
         auto sound = Globals::gData.getSound(id);
+        const auto lookupEnd = std::chrono::steady_clock::now();
+        Helpers::logTiming("playSound(" + std::to_string(id) + ") lookup took " +
+                           std::to_string(
+                               std::chrono::duration_cast<std::chrono::microseconds>(lookupEnd - lookupStart).count()) +
+                           "us");
+        Fancy::fancy.logTime().message()
+            << "playSound(" << id << ") lookup took "
+            << std::chrono::duration_cast<std::chrono::microseconds>(lookupEnd - lookupStart).count() << "us"
+            << std::endl;
         if (sound)
         {
+            const auto pitchFactor = Audio::createRandomPitchFactor();
             if (!Globals::gSettings.allowOverlapping)
             {
                 stopSounds(true);
@@ -228,18 +242,51 @@ namespace Soundux::Objects
                 Globals::gHotKeys.pressKeys(Globals::gSettings.pushToTalkKeys);
             }
 
-            auto playingSound = Globals::gAudio.play(*sound);
-            auto remotePlayingSound = Globals::gAudio.play(*sound, Globals::gAudio.nullSink);
+            const auto localPlayStart = std::chrono::steady_clock::now();
+            auto playingSound = Globals::gAudio.play(*sound, std::nullopt, pitchFactor);
+            const auto localPlayEnd = std::chrono::steady_clock::now();
+            Helpers::logTiming("playSound(" + std::to_string(id) + ") local gAudio.play took " +
+                               std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(localPlayEnd -
+                                                                                                     localPlayStart)
+                                                  .count()) +
+                               "us");
+            Fancy::fancy.logTime().message()
+                << "playSound(" << id << ") local gAudio.play took "
+                << std::chrono::duration_cast<std::chrono::microseconds>(localPlayEnd - localPlayStart).count()
+                << "us" << std::endl;
+            const auto remotePlayStart = std::chrono::steady_clock::now();
+            auto remotePlayingSound = Globals::gAudio.play(*sound, Globals::gAudio.nullSink, pitchFactor);
+            const auto remotePlayEnd = std::chrono::steady_clock::now();
+            Helpers::logTiming("playSound(" + std::to_string(id) + ") remote gAudio.play took " +
+                               std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(remotePlayEnd -
+                                                                                                     remotePlayStart)
+                                                  .count()) +
+                               "us");
+            Fancy::fancy.logTime().message()
+                << "playSound(" << id << ") remote gAudio.play took "
+                << std::chrono::duration_cast<std::chrono::microseconds>(remotePlayEnd - remotePlayStart).count()
+                << "us" << std::endl;
 
             if (playingSound && remotePlayingSound)
             {
                 groupedSounds->insert({playingSound->id, remotePlayingSound->id});
                 if (Globals::gSettings.outputs.empty() && playingSound)
                 {
+                    const auto playSoundEnd = std::chrono::steady_clock::now();
+                    Helpers::logTiming("playSound(" + std::to_string(id) + ") total took " +
+                                       std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(
+                                                          playSoundEnd - playSoundStart)
+                                                          .count()) +
+                                       "us");
+                    Fancy::fancy.logTime().message()
+                        << "playSound(" << id << ") total took "
+                        << std::chrono::duration_cast<std::chrono::microseconds>(playSoundEnd - playSoundStart).count()
+                        << "us" << std::endl;
                     return *playingSound;
                 }
                 if (!Globals::gSettings.outputs.empty() && Globals::gAudioBackend)
                 {
+                    const auto routingStart = std::chrono::steady_clock::now();
                     bool moveSuccess = false;
                     for (const auto &outputApp : Globals::gSettings.outputs)
                     {
@@ -248,6 +295,16 @@ namespace Soundux::Objects
                             moveSuccess = true;
                         }
                     }
+                    const auto routingEnd = std::chrono::steady_clock::now();
+                    Helpers::logTiming("playSound(" + std::to_string(id) + ") routing took " +
+                                       std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(
+                                                          routingEnd - routingStart)
+                                                          .count()) +
+                                       "us");
+                    Fancy::fancy.logTime().message()
+                        << "playSound(" << id << ") routing took "
+                        << std::chrono::duration_cast<std::chrono::microseconds>(routingEnd - routingStart).count()
+                        << "us" << std::endl;
 
                     if (!moveSuccess)
                     {
@@ -260,6 +317,16 @@ namespace Soundux::Objects
                         return std::nullopt;
                     }
 
+                    const auto playSoundEnd = std::chrono::steady_clock::now();
+                    Helpers::logTiming("playSound(" + std::to_string(id) + ") total took " +
+                                       std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(
+                                                          playSoundEnd - playSoundStart)
+                                                          .count()) +
+                                       "us");
+                    Fancy::fancy.logTime().message()
+                        << "playSound(" << id << ") total took "
+                        << std::chrono::duration_cast<std::chrono::microseconds>(playSoundEnd - playSoundStart).count()
+                        << "us" << std::endl;
                     return *playingSound;
                 }
             }
@@ -276,17 +343,79 @@ namespace Soundux::Objects
         return std::nullopt;
     }
 #else
+    std::optional<AudioDevice> Window::getCachedOutputDevice(const std::string &name)
+    {
+        if (cachedOutputName && cachedOutputDevice && *cachedOutputName == name)
+        {
+            return cachedOutputDevice;
+        }
+
+        cachedOutputName = name;
+        cachedOutputDevice = Globals::gAudio.getAudioDevice(name);
+        return cachedOutputDevice;
+    }
+    void Window::clearCachedOutputDevice()
+    {
+        cachedOutputName.reset();
+        cachedOutputDevice.reset();
+    }
     std::optional<PlayingSound> Window::playSound(const std::uint32_t &id)
     {
+        const auto playSoundStart = std::chrono::steady_clock::now();
+        long long lookupUs = 0;
+        long long stopUs = 0;
+        long long muteUs = 0;
+        long long pttUs = 0;
+        long long localPlayUs = 0;
+        long long outputLookupUs = 0;
+        long long remotePlayUs = 0;
+        long long remoteRetryUs = 0;
+        long long groupedSoundsUs = 0;
+        auto logPlaySummary = [&](const char *result) {
+            const auto playSoundEnd = std::chrono::steady_clock::now();
+            const auto totalUs = std::chrono::duration_cast<std::chrono::microseconds>(playSoundEnd - playSoundStart)
+                                     .count();
+            Helpers::logTiming("PERF playSound(" + std::to_string(id) + ") summary result=" + result +
+                               " lookup=" + std::to_string(lookupUs) + "us stop=" + std::to_string(stopUs) +
+                               "us mute=" + std::to_string(muteUs) + "us ptt=" + std::to_string(pttUs) +
+                               "us localPlay=" + std::to_string(localPlayUs) +
+                               "us outputLookup=" + std::to_string(outputLookupUs) +
+                               "us remotePlay=" + std::to_string(remotePlayUs) +
+                               "us remoteRetry=" + std::to_string(remoteRetryUs) +
+                               "us groupedSounds=" + std::to_string(groupedSoundsUs) +
+                               "us total=" + std::to_string(totalUs) + "us");
+            return playSoundEnd;
+        };
+        const auto lookupStart = std::chrono::steady_clock::now();
         auto sound = Globals::gData.getSound(id);
+        const auto lookupEnd = std::chrono::steady_clock::now();
+        lookupUs = std::chrono::duration_cast<std::chrono::microseconds>(lookupEnd - lookupStart).count();
+        Helpers::logTiming("playSound(" + std::to_string(id) + ") lookup took " +
+                           std::to_string(
+                               std::chrono::duration_cast<std::chrono::microseconds>(lookupEnd - lookupStart).count()) +
+                           "us");
+        Fancy::fancy.logTime().message()
+            << "playSound(" << id << ") lookup took "
+            << std::chrono::duration_cast<std::chrono::microseconds>(lookupEnd - lookupStart).count() << "us"
+            << std::endl;
         if (sound)
         {
+            const auto pitchFactor = Audio::createRandomPitchFactor();
             if (!Globals::gSettings.allowOverlapping)
             {
+                const auto stopStart = std::chrono::steady_clock::now();
                 stopSounds();
+                const auto stopEnd = std::chrono::steady_clock::now();
+                stopUs = std::chrono::duration_cast<std::chrono::microseconds>(stopEnd - stopStart).count();
+                Helpers::logTiming("playSound(" + std::to_string(id) + ") stopSounds took " +
+                                   std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(stopEnd -
+                                                                                                         stopStart)
+                                                      .count()) +
+                                   "us");
             }
             if (Globals::gSettings.muteDuringPlayback)
             {
+                const auto muteStart = std::chrono::steady_clock::now();
                 if (Globals::gWinSound && Globals::gWinSound->getMic())
                 {
                     if (!Globals::gWinSound->getMic()->mute(true))
@@ -294,26 +423,140 @@ namespace Soundux::Objects
                         onError(Enums::ErrorCode::FailedToMute);
                     }
                 }
+                const auto muteEnd = std::chrono::steady_clock::now();
+                muteUs = std::chrono::duration_cast<std::chrono::microseconds>(muteEnd - muteStart).count();
+                Helpers::logTiming("playSound(" + std::to_string(id) + ") muteDuringPlayback took " +
+                                   std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(muteEnd -
+                                                                                                         muteStart)
+                                                      .count()) +
+                                   "us");
             }
             if (!Globals::gSettings.pushToTalkKeys.empty())
             {
+                const auto pttStart = std::chrono::steady_clock::now();
                 Globals::gHotKeys.pressKeys(Globals::gSettings.pushToTalkKeys);
+                const auto pttEnd = std::chrono::steady_clock::now();
+                pttUs = std::chrono::duration_cast<std::chrono::microseconds>(pttEnd - pttStart).count();
+                Helpers::logTiming("playSound(" + std::to_string(id) + ") push-to-talk pressKeys took " +
+                                   std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(pttEnd -
+                                                                                                         pttStart)
+                                                      .count()) +
+                                   "us");
             }
 
             if (Globals::gSettings.outputs.empty() && !Globals::gSettings.useAsDefaultDevice)
             {
-                return Globals::gAudio.play(*sound);
+                const auto localPlayStart = std::chrono::steady_clock::now();
+                auto playingSound = Globals::gAudio.play(*sound, std::nullopt, pitchFactor);
+                const auto localPlayEnd = std::chrono::steady_clock::now();
+                localPlayUs = std::chrono::duration_cast<std::chrono::microseconds>(localPlayEnd - localPlayStart)
+                                  .count();
+                Helpers::logTiming("playSound(" + std::to_string(id) + ") local gAudio.play took " +
+                                   std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(
+                                                      localPlayEnd - localPlayStart)
+                                                      .count()) +
+                                   "us");
+                Fancy::fancy.logTime().message()
+                    << "playSound(" << id << ") local gAudio.play took "
+                    << std::chrono::duration_cast<std::chrono::microseconds>(localPlayEnd - localPlayStart).count()
+                    << "us" << std::endl;
+                const auto playSoundEnd = logPlaySummary(playingSound ? "local-only-ok" : "local-only-failed");
+                Helpers::logTiming("playSound(" + std::to_string(id) + ") total took " +
+                                   std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(
+                                                      playSoundEnd - playSoundStart)
+                                                      .count()) +
+                                   "us");
+                Fancy::fancy.logTime().message()
+                    << "playSound(" << id << ") total took "
+                    << std::chrono::duration_cast<std::chrono::microseconds>(playSoundEnd - playSoundStart).count()
+                    << "us" << std::endl;
+                return playingSound;
             }
 
-            auto playingSound = Globals::gAudio.play(*sound);
-            auto playbackDevice = Globals::gAudio.getAudioDevice(Globals::gSettings.outputs.front());
+            const auto localPlayStart = std::chrono::steady_clock::now();
+            auto playingSound = Globals::gAudio.play(*sound, std::nullopt, pitchFactor);
+            const auto localPlayEnd = std::chrono::steady_clock::now();
+            localPlayUs = std::chrono::duration_cast<std::chrono::microseconds>(localPlayEnd - localPlayStart).count();
+            Helpers::logTiming("playSound(" + std::to_string(id) + ") local gAudio.play took " +
+                               std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(localPlayEnd -
+                                                                                                     localPlayStart)
+                                                  .count()) +
+                               "us");
+            Fancy::fancy.logTime().message()
+                << "playSound(" << id << ") local gAudio.play took "
+                << std::chrono::duration_cast<std::chrono::microseconds>(localPlayEnd - localPlayStart).count()
+                << "us" << std::endl;
+            const auto deviceLookupStart = std::chrono::steady_clock::now();
+            auto playbackDevice = getCachedOutputDevice(Globals::gSettings.outputs.front());
+            const auto deviceLookupEnd = std::chrono::steady_clock::now();
+            outputLookupUs =
+                std::chrono::duration_cast<std::chrono::microseconds>(deviceLookupEnd - deviceLookupStart).count();
+            Helpers::logTiming("playSound(" + std::to_string(id) + ") output device lookup took " +
+                               std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(
+                                                  deviceLookupEnd - deviceLookupStart)
+                                                  .count()) +
+                               "us");
+            Fancy::fancy.logTime().message()
+                << "playSound(" << id << ") output device lookup took "
+                << std::chrono::duration_cast<std::chrono::microseconds>(deviceLookupEnd - deviceLookupStart).count()
+                << "us" << std::endl;
 
             if (playbackDevice && !playbackDevice->isDefault)
             {
-                auto remotePlayingSound = Globals::gAudio.play(*sound, playbackDevice);
+                const auto remotePlayStart = std::chrono::steady_clock::now();
+                auto remotePlayingSound = Globals::gAudio.play(*sound, playbackDevice, pitchFactor);
+                if (!remotePlayingSound)
+                {
+                    const auto retryStart = std::chrono::steady_clock::now();
+                    clearCachedOutputDevice();
+                    playbackDevice = getCachedOutputDevice(Globals::gSettings.outputs.front());
+                    if (playbackDevice && !playbackDevice->isDefault)
+                    {
+                        remotePlayingSound = Globals::gAudio.play(*sound, playbackDevice, pitchFactor);
+                    }
+                    const auto retryEnd = std::chrono::steady_clock::now();
+                    remoteRetryUs = std::chrono::duration_cast<std::chrono::microseconds>(retryEnd - retryStart)
+                                        .count();
+                    Helpers::logTiming("playSound(" + std::to_string(id) + ") remote retry took " +
+                                       std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(retryEnd -
+                                                                                                             retryStart)
+                                                          .count()) +
+                                       "us");
+                }
+                const auto remotePlayEnd = std::chrono::steady_clock::now();
+                remotePlayUs =
+                    std::chrono::duration_cast<std::chrono::microseconds>(remotePlayEnd - remotePlayStart).count();
+                Helpers::logTiming("playSound(" + std::to_string(id) + ") remote gAudio.play took " +
+                                   std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(
+                                                      remotePlayEnd - remotePlayStart)
+                                                      .count()) +
+                                   "us");
+                Fancy::fancy.logTime().message()
+                    << "playSound(" << id << ") remote gAudio.play took "
+                    << std::chrono::duration_cast<std::chrono::microseconds>(remotePlayEnd - remotePlayStart).count()
+                    << "us" << std::endl;
                 if (playingSound && remotePlayingSound)
                 {
+                    const auto groupStart = std::chrono::steady_clock::now();
                     groupedSounds->insert({playingSound->id, remotePlayingSound->id});
+                    const auto groupEnd = std::chrono::steady_clock::now();
+                    groupedSoundsUs =
+                        std::chrono::duration_cast<std::chrono::microseconds>(groupEnd - groupStart).count();
+                    Helpers::logTiming("playSound(" + std::to_string(id) + ") groupedSounds insert took " +
+                                       std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(groupEnd -
+                                                                                                             groupStart)
+                                                          .count()) +
+                                       "us");
+                    const auto playSoundEnd = logPlaySummary("local-remote-ok");
+                    Helpers::logTiming("playSound(" + std::to_string(id) + ") total took " +
+                                       std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(
+                                                          playSoundEnd - playSoundStart)
+                                                          .count()) +
+                                       "us");
+                    Fancy::fancy.logTime().message()
+                        << "playSound(" << id << ") total took "
+                        << std::chrono::duration_cast<std::chrono::microseconds>(playSoundEnd - playSoundStart).count()
+                        << "us" << std::endl;
                     return *playingSound;
                 }
 
@@ -325,14 +568,26 @@ namespace Soundux::Objects
 
                 Fancy::fancy.logTime().failure() << "Failed to play sound " << id << std::endl;
                 onError(Enums::ErrorCode::FailedToPlay);
+                logPlaySummary("local-remote-failed");
                 return std::nullopt;
             }
 
+            const auto playSoundEnd = logPlaySummary(playingSound ? "local-default-ok" : "local-default-failed");
+            Helpers::logTiming("playSound(" + std::to_string(id) + ") total took " +
+                               std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(playSoundEnd -
+                                                                                                     playSoundStart)
+                                                  .count()) +
+                               "us");
+            Fancy::fancy.logTime().message()
+                << "playSound(" << id << ") total took "
+                << std::chrono::duration_cast<std::chrono::microseconds>(playSoundEnd - playSoundStart).count()
+                << "us" << std::endl;
             return *playingSound;
         }
 
         Fancy::fancy.logTime().failure() << "Sound " << id << " not found" << std::endl;
         onError(Enums::ErrorCode::SoundNotFound);
+        logPlaySummary("sound-not-found");
         return std::nullopt;
     }
 #endif
@@ -502,6 +757,28 @@ namespace Soundux::Objects
         }
 
         return status;
+    }
+    std::optional<std::string> Window::saveRollingRecording()
+    {
+        auto currentTab = Globals::gData.getTab(Globals::gSettings.selectedTab);
+        std::filesystem::path fallbackPath = currentTab ? currentTab->path : std::filesystem::current_path();
+        std::filesystem::path savePath = Globals::gSettings.rollingRecordingPath;
+        std::error_code pathError;
+
+        if (savePath.empty() || !std::filesystem::exists(savePath, pathError) ||
+            !std::filesystem::is_directory(savePath, pathError))
+        {
+            savePath = fallbackPath;
+        }
+
+        auto savedPath = Globals::gAudio.saveRollingRecording(savePath);
+        std::error_code equivalentError;
+        if (savedPath && currentTab && std::filesystem::equivalent(savePath, fallbackPath, equivalentError))
+        {
+            refreshTab(Globals::gSettings.selectedTab);
+        }
+
+        return savedPath;
     }
     void Window::stopSounds(bool sync)
     {
@@ -685,6 +962,10 @@ namespace Soundux::Objects
             }
         }
 #elif defined(_WIN32)
+        if (settings.outputs != oldSettings.outputs || settings.useAsDefaultDevice != oldSettings.useAsDefaultDevice)
+        {
+            clearCachedOutputDevice();
+        }
         if (Globals::gWinSound)
         {
             if (!Globals::gAudio.getPlayingSounds().empty())
@@ -758,7 +1039,10 @@ namespace Soundux::Objects
         auto sound = Globals::gData.getSound(id);
         if (sound)
         {
-            sound->get().hotkeys = hotkeys;
+            auto &realSound = sound->get();
+            realSound.hotkeyLayouts.resize(HotkeyLayoutCount);
+            realSound.hotkeyLayouts.at(Globals::gSettings.hotkeyLayout) = hotkeys;
+            realSound.hotkeys = realSound.hotkeyLayouts.front();
             return sound->get();
         }
         Fancy::fancy.logTime().failure() << "Failed to set hotkey for sound " << id << ", sound does not exist"
@@ -930,7 +1214,10 @@ namespace Soundux::Objects
 #else
     std::vector<AudioDevice> Window::getOutputs()
     {
-        return Globals::gAudio.getAudioDevices();
+        Helpers::logTiming("AUDIO_DEVICE_DIAG Window::getOutputs begin");
+        auto outputs = Globals::gAudio.getAudioDevices();
+        Helpers::logTiming("AUDIO_DEVICE_DIAG Window::getOutputs returned=" + std::to_string(outputs.size()));
+        return outputs;
     }
 #endif
     void Window::onSoundFinished(const PlayingSound &sound)

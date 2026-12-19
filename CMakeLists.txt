@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.1)
+cmake_minimum_required(VERSION 3.5)
 project(soundux VERSION 0.2.8 DESCRIPTION "A crossplatform soundboard")
 
 set(FULL_VERSION_STRING "0.2.8")
@@ -97,16 +97,14 @@ target_link_libraries(soundux PRIVATE webview nfd tiny-process-library tray guar
 
 if (${EMBED_PATH} STREQUAL "OFF")
     message("Web-content will not be embedded") 
-    
-    # [[ Copy required files ]]
-    #  > Copies frontend files
-    if (MSVC)
-        file(COPY "${CMAKE_SOURCE_DIR}/src/ui/impl/webview/lib/soundux-ui/" 
-            DESTINATION "${CMAKE_SOURCE_DIR}/build/Release/dist")
-    else()
-        file(COPY "${CMAKE_SOURCE_DIR}/src/ui/impl/webview/lib/soundux-ui/" 
-            DESTINATION "${CMAKE_SOURCE_DIR}/build/dist")
-    endif()
+
+    add_custom_target(copy_web_content ALL
+        COMMAND ${CMAKE_COMMAND} -E rm -rf "$<TARGET_FILE_DIR:soundux>/dist"
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+            "${CMAKE_SOURCE_DIR}/src/ui/impl/webview/lib/soundux-ui"
+            "$<TARGET_FILE_DIR:soundux>/dist"
+        DEPENDS soundux
+    )
 else()
     message("Using embed path " ${EMBED_PATH})
     target_include_directories(webview PUBLIC ${EMBED_PATH})

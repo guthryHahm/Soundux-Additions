@@ -6,16 +6,26 @@
 
 namespace Soundux::Objects
 {
+    namespace
+    {
+        TinyProcessLib::Process::string_type processString(const std::string &value)
+        {
+            return value;
+        }
+    } // namespace
+
     const std::regex YoutubeDl::urlRegex(
         R"(https?:\/\/(www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_\+.~#?&\/\/=]*))");
 
     void YoutubeDl::setup()
     {
         TinyProcessLib::Process ytdlVersion(
-            "youtube-dl --version", "", []([[maybe_unused]] const char *message, [[maybe_unused]] std::size_t size) {},
+            processString("youtube-dl --version"), processString(""),
+            []([[maybe_unused]] const char *message, [[maybe_unused]] std::size_t size) {},
             []([[maybe_unused]] const char *message, [[maybe_unused]] std::size_t size) {});
         TinyProcessLib::Process ffmpegVersion(
-            "ffmpeg -version", "", []([[maybe_unused]] const char *message, [[maybe_unused]] std::size_t size) {},
+            processString("ffmpeg -version"), processString(""),
+            []([[maybe_unused]] const char *message, [[maybe_unused]] std::size_t size) {},
             []([[maybe_unused]] const char *message, [[maybe_unused]] std::size_t size) {});
 
         isAvailable = ytdlVersion.get_exit_status() == 0 && ffmpegVersion.get_exit_status() == 0;
@@ -99,9 +109,9 @@ namespace Soundux::Objects
                 currentDownload.reset();
             }
 
-            currentDownload.emplace("youtube-dl --extract-audio --audio-format mp3 --no-mtime \"" + url + "\" -o \"" +
-                                        currentTab->path + "/%(title)s.%(ext)s" + "\"",
-                                    "", [](const char *rawData, std::size_t dataLen) {
+            const auto command = "youtube-dl --extract-audio --audio-format mp3 --no-mtime \"" + url + "\" -o \"" +
+                                 currentTab->path + "/%(title)s.%(ext)s" + "\"";
+            currentDownload.emplace(processString(command), processString(""), [](const char *rawData, std::size_t dataLen) {
                                         std::string data(rawData, dataLen);
                                         static const std::regex progressRegex(R"(([0-9.,]+)%.*(ETA (.+)))");
 

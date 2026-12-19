@@ -3,6 +3,8 @@
 #include <helper/audio/windows/winsound.hpp>
 #include <helper/version/check.hpp>
 #include <nlohmann/json.hpp>
+#include <algorithm>
+#include <type_traits>
 
 namespace Soundux
 {
@@ -22,6 +24,30 @@ namespace Soundux
 
 namespace nlohmann
 {
+    static std::vector<std::vector<int>> normalizeHotkeyLayouts(std::vector<std::vector<int>> layouts,
+                                                                const std::vector<int> &fallback,
+                                                                bool useFallback)
+    {
+        layouts.resize(Soundux::Objects::HotkeyLayoutCount);
+        if (useFallback && !fallback.empty() && layouts.front().empty())
+        {
+            layouts.front() = fallback;
+        }
+        return layouts;
+    }
+
+    static const std::vector<int> &getActiveHotkeys(const Soundux::Objects::Sound &obj)
+    {
+        const auto layout = std::min<std::size_t>(Soundux::Globals::gSettings.hotkeyLayout,
+                                                  Soundux::Objects::HotkeyLayoutCount - 1);
+        if (obj.hotkeyLayouts.size() > layout)
+        {
+            return obj.hotkeyLayouts.at(layout);
+        }
+
+        return obj.hotkeys;
+    }
+
     template <typename T> struct adl_serializer<std::optional<T>>
     {
         static void to_json(json &j, const std::optional<T> &obj)
@@ -47,11 +73,13 @@ namespace nlohmann
     {
         static void to_json(json &j, const Soundux::Objects::Sound &obj)
         {
+            const auto &activeHotkeys = getActiveHotkeys(obj);
             j = {
                 {"name", obj.name},
-                {"hotkeys", obj.hotkeys},
+                {"hotkeys", activeHotkeys},
+                {"hotkeyLayouts", normalizeHotkeyLayouts(obj.hotkeyLayouts, obj.hotkeys, true)},
                 {"hotkeySequence",
-                 Soundux::Globals::gHotKeys.getKeySequence(obj.hotkeys)}, //* For frontend and config readability
+                 Soundux::Globals::gHotKeys.getKeySequence(activeHotkeys)}, //* For frontend and config readability
                 {"id", obj.id},
                 {"path", obj.path},
                 {"isFavorite", obj.isFavorite},
@@ -64,6 +92,12 @@ namespace nlohmann
         {
             j.at("name").get_to(obj.name);
             j.at("hotkeys").get_to(obj.hotkeys);
+            const auto hasHotkeyLayouts = j.find("hotkeyLayouts") != j.end() && j.at("hotkeyLayouts").is_array();
+            if (hasHotkeyLayouts)
+            {
+                j.at("hotkeyLayouts").get_to(obj.hotkeyLayouts);
+            }
+            obj.hotkeyLayouts = normalizeHotkeyLayouts(obj.hotkeyLayouts, obj.hotkeys, !hasHotkeyLayouts);
             j.at("id").get_to(obj.id);
             j.at("path").get_to(obj.path);
             j.at("modifiedDate").get_to(obj.modifiedDate);
@@ -91,7 +125,7 @@ namespace nlohmann
     {
         static void to_json(json &j, const Soundux::Objects::AudioDevice &obj)
         {
-            j = {{"name", obj.name}, {"isDefault", obj.isDefault}};
+            j = {{"name", obj.name}, {"application", obj.name}, {"isDefault", obj.isDefault}};
         }
         static void from_json(const json &j, Soundux::Objects::AudioDevice &obj)
         {
@@ -133,6 +167,11 @@ namespace nlohmann
                 {"viewMode", obj.viewMode},
                 {"language", obj.language},
                 {"stopHotkey", obj.stopHotkey},
+                {"hotkeyLayout", obj.hotkeyLayout},
+                {"randomPitch", obj.randomPitch},
+                {"randomPitchHotkey", obj.randomPitchHotkey},
+                {"rollingRecordingHotkey", obj.rollingRecordingHotkey},
+                {"rollingRecordingPath", obj.rollingRecordingPath},
                 {"syncVolumes", obj.syncVolumes},
                 {"selectedTab", obj.selectedTab},
                 {"localVolume", obj.localVolume},
@@ -173,6 +212,45 @@ namespace nlohmann
             }
         }
 
+        template <typename T>
+        static void get_to_safe(const json &j, const std::string &key, std::vector<T> &member) noexcept
+        {
+            if (j.find(key) == j.end() || !j.at(key).is_array())
+            {
+                return;
+            }
+
+            std::vector<T> parsed;
+            for (const auto &entry : j.at(key))
+            {
+                try
+                {
+                    if constexpr (std::is_same_v<T, std::string>)
+                    {
+                        if (entry.is_string())
+                        {
+                            parsed.emplace_back(entry.get<T>());
+                        }
+                    }
+                    else if constexpr (std::is_integral_v<T> && !std::is_same_v<T, bool>)
+                    {
+                        if (entry.is_number_integer())
+                        {
+                            parsed.emplace_back(entry.get<T>());
+                        }
+                    }
+                    else if (!entry.is_null())
+                    {
+                        parsed.emplace_back(entry.get<T>());
+                    }
+                }
+                catch (...)
+                {
+                }
+            }
+            member = std::move(parsed);
+        }
+
         static void from_json(const json &j, Soundux::Objects::Settings &obj)
         {
             get_to_safe(j, "theme", obj.theme);
@@ -180,6 +258,12 @@ namespace nlohmann
             get_to_safe(j, "language", obj.language);
             get_to_safe(j, "viewMode", obj.viewMode);
             get_to_safe(j, "stopHotkey", obj.stopHotkey);
+            get_to_safe(j, "hotkeyLayout", obj.hotkeyLayout);
+            obj.hotkeyLayout %= Soundux::Objects::HotkeyLayoutCount;
+            get_to_safe(j, "randomPitch", obj.randomPitch);
+            get_to_safe(j, "randomPitchHotkey", obj.randomPitchHotkey);
+            get_to_safe(j, "rollingRecordingHotkey", obj.rollingRecordingHotkey);
+            get_to_safe(j, "rollingRecordingPath", obj.rollingRecordingPath);
             get_to_safe(j, "localVolume", obj.localVolume);
             get_to_safe(j, "selectedTab", obj.selectedTab);
             get_to_safe(j, "syncVolumes", obj.syncVolumes);

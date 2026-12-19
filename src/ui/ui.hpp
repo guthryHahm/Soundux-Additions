@@ -57,6 +57,11 @@ namespace Soundux
             virtual std::vector<std::shared_ptr<IconPlaybackApp>> getPlayback();
 #else
             virtual std::vector<AudioDevice> getOutputs();
+            std::optional<AudioDevice> getCachedOutputDevice(const std::string &);
+            void clearCachedOutputDevice();
+
+            std::optional<std::string> cachedOutputName;
+            std::optional<AudioDevice> cachedOutputDevice;
 #endif
 
           protected:
@@ -80,6 +85,7 @@ namespace Soundux
             virtual bool toggleSoundPlayback();
             virtual void stopSounds(bool = false);
             virtual bool stopSound(const std::uint32_t &);
+            virtual std::optional<std::string> saveRollingRecording();
 
           protected:
             virtual std::optional<PlayingSound> playSound(const std::uint32_t &);

@@ -1,9 +1,11 @@
 #include "misc.hpp"
 #include <chrono>
+#include <cstdlib>
 #include <exception>
 #include <fancy.hpp>
 #include <filesystem>
 #include <fstream>
+#include <mutex>
 #include <optional>
 
 #pragma push_macro("UNICOCDE")
@@ -22,6 +24,38 @@
 
 namespace Soundux
 {
+    void Helpers::logTiming(const std::string &message)
+    {
+        static std::mutex mutex;
+        std::lock_guard<std::mutex> lock(mutex);
+
+        try
+        {
+#if defined(_WIN32)
+            char *buffer = nullptr;
+            std::size_t size = 0;
+            std::filesystem::path path = "soundux-timing.log";
+            if (_dupenv_s(&buffer, &size, "APPDATA") == 0 && buffer)
+            {
+                path = std::filesystem::path(buffer) / "Soundux" / "timing.log";
+                free(buffer);
+            }
+#else
+            std::filesystem::path path = "soundux-timing.log";
+#endif
+            if (path.has_parent_path())
+            {
+                std::filesystem::create_directories(path.parent_path());
+            }
+
+            std::ofstream stream(path, std::ios::app);
+            stream << message << std::endl;
+        }
+        catch (...)
+        {
+        }
+    }
+
     bool Helpers::run(const std::string &command)
     {
         TinyProcessLib::Process process(command);

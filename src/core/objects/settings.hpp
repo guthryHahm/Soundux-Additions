@@ -1,5 +1,6 @@
 #pragma once
 #include <core/enums/enums.hpp>
+#include <cstdint>
 #include <string>
 #include <optional>
 #include <vector>
@@ -17,6 +18,10 @@ namespace Soundux
 
             std::vector<int> pushToTalkKeys;
             std::vector<int> stopHotkey;
+            std::vector<int> randomPitchHotkey;
+            std::vector<int> rollingRecordingHotkey;
+            std::uint32_t hotkeyLayout = 0;
+            std::string rollingRecordingPath;
 
             std::vector<std::string> outputs;
             std::uint32_t selectedTab = 0;
@@ -32,6 +37,7 @@ namespace Soundux
             bool minimizeToTray = false;
             bool tabHotkeysOnly = false;
             bool deleteToTrash = true;
+            bool randomPitch = false;
         };
     } // namespace Objects
 } // namespace Soundux
