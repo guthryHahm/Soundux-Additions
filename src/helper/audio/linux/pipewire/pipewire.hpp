@@ -71,7 +71,7 @@ namespace Soundux
             pw_main_loop *loop;
             pw_context *context;
             pw_registry *registry;
-            std::uint32_t version = 0;
+            bool versionChecked = false;
             std::string defaultMicrophone;
 
             spa_hook registryListener;

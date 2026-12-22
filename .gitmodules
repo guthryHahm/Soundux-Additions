@@ -16,7 +16,7 @@
 	branch = build
 [submodule "src/ui/impl/webview/lib/webviewpp"]
 	path = src/ui/impl/webview/lib/webviewpp
-	url = https://github.com/Soundux/webviewpp
+	url = https://github.com/guthryHahm/webviewpp.git
 [submodule "lib/tiny-process-library"]
 	path = lib/tiny-process-library
 	url = https://gitlab.com/eidheim/tiny-process-library.git
@@ -25,7 +25,7 @@
 	url = https://github.com/yhirose/cpp-httplib
 [submodule "lib/traypp"]
 	path = lib/traypp
-	url = https://github.com/Soundux/traypp
+	url = https://github.com/guthryHahm/traypp.git
 [submodule "deployment/flatpak/shared-modules"]
 	path = deployment/flatpak/shared-modules
 	url = https://github.com/flathub/shared-modules

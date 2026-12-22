@@ -41,12 +41,17 @@ namespace Soundux::Objects
         webview->disableAcceleratorKeys(true);
 #endif
 #if defined(__linux__)
-        auto path = std::filesystem::canonical("/proc/self/exe").parent_path() / "dist" / "index.html";
+        const auto executableDir = std::filesystem::canonical("/proc/self/exe").parent_path();
+        auto path = executableDir / "dist" / "index.html";
         std::filesystem::path iconPath;
 
         if (std::filesystem::exists("/app/share/icons/hicolor/256x256/apps/io.github.Soundux.png"))
         {
             iconPath = "/app/share/icons/hicolor/256x256/apps/io.github.Soundux.png";
+        }
+        else if (std::filesystem::exists(executableDir / "soundux.png"))
+        {
+            iconPath = executableDir / "soundux.png";
         }
         else if (std::filesystem::exists("/usr/share/pixmaps/soundux.png"))
         {

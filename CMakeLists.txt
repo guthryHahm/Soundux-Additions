@@ -1,4 +1,8 @@
-cmake_minimum_required(VERSION 3.5)
+cmake_minimum_required(VERSION 3.5...3.15)
+if(CMAKE_VERSION VERSION_GREATER_EQUAL "4.0" AND NOT DEFINED CMAKE_POLICY_VERSION_MINIMUM)
+    # Legacy submodules still declare CMake 3.1 compatibility.
+    set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
+endif()
 project(soundux VERSION 0.2.8 DESCRIPTION "A crossplatform soundboard")
 
 set(FULL_VERSION_STRING "0.2.8")
@@ -94,6 +98,10 @@ add_subdirectory(lib/cpp-httplib EXCLUDE_FROM_ALL)
 target_include_directories(soundux SYSTEM PRIVATE "lib/cpp-httplib")
 
 target_link_libraries(soundux PRIVATE webview nfd tiny-process-library tray guardpp httplib lockpp)
+
+if (CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    configure_file(assets/soundux.png soundux.png COPYONLY)
+endif()
 
 if (${EMBED_PATH} STREQUAL "OFF")
     message("Web-content will not be embedded") 

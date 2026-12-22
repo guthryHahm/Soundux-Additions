@@ -5,6 +5,7 @@
 #include <memory>
 #include <nlohmann/json.hpp>
 #include <optional>
+#include <semver.hpp>
 #include <stdexcept>
 
 namespace Soundux::Objects
@@ -118,17 +119,14 @@ namespace Soundux::Objects
 
     void PipeWire::onCoreInfo(const pw_core_info *info)
     {
-        if (info && info->name && info->version && !version)
+        if (info && info->name && info->version && !versionChecked)
         {
             Fancy::fancy.logTime().message()
                 << "Connected to PipeWire (" << info->name << ") on version " << info->version << std::endl;
 
-            std::string formattedVersion(info->version);
-            formattedVersion.erase(std::remove(formattedVersion.begin(), formattedVersion.end(), '.'),
-                                   formattedVersion.end());
-
-            version = std::stoi(formattedVersion);
-            if (version < 326)
+            versionChecked = true;
+            const auto serverVersion = semver::from_string_noexcept(info->version);
+            if (serverVersion && *serverVersion < semver::version{0, 3, 26})
             {
                 Fancy::fancy.logTime().warning() << "Your PipeWire version is below the minimum required (0.3.26), "
                                                     "you may experience bugs or crashes"

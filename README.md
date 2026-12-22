@@ -136,19 +136,23 @@ Download our installer or portable from [the latest release](https://github.com/
 ## 🔗 Build Dependencies
 
 ### 🐧 Linux
-- Webkit2gtk
+- WebKitGTK 4.1 or 4.0 (GTK 3)
 - PulseAudio development headers
 - PipeWire development headers
 - X11 client-side development headers
-- libappindicator3 development headers
+- Ayatana AppIndicator or legacy AppIndicator development headers
 - OpenSSL development headers
 - G++ >= 9
   - Some distros still have G++ versions < 9 in their repos, using them will result in a build failure (for more information refer to [#71](https://github.com/Soundux/Soundux/issues/71)).
 
 #### <img src="https://www.vectorlogo.zone/logos/debian/debian-icon.svg" height="20"/> Debian / <img src="https://www.vectorlogo.zone/logos/ubuntu/ubuntu-icon.svg" height="20"/> Ubuntu and derivatives
 ```sh
-sudo apt install git build-essential cmake libx11-dev libxi-dev libwebkit2gtk-4.0-dev libappindicator3-dev libssl-dev libpulse-dev libpipewire-0.3-dev
+sudo apt install --no-remove git build-essential cmake pkg-config rsync procps libx11-dev libxi-dev libxtst-dev \
+    libgtk-3-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev libwnck-3-dev \
+    libssl-dev libpulse-dev libpipewire-0.3-dev libspa-0.2-dev
 ```
+On older distributions, CMake can also use `libwebkit2gtk-4.0-dev` and `libappindicator3-dev` when their newer counterparts are unavailable.
+
 > If you're on Ubuntu 20.04 or lower you might have to add the PipeWire PPA:
 > `sudo add-apt-repository ppa:pipewire-debian/pipewire-upstream`
 #### <img src="https://www.vectorlogo.zone/logos/getfedora/getfedora-icon.svg" height="20"> Fedora and derivatives
@@ -163,23 +167,40 @@ sudo dnf install git webkit2gtk3 cmake llvm clang libXi-devel gtk3-devel webkit2
 - OpenSSL
 
 ## 👷 Build
+### Linux per-user installation and updates
+
+Install the Linux build dependencies above, including `rsync` and `pgrep` (from `procps` or `procps-ng`). On Wayland, install XWayland for X11 features. From a fresh clone, run the following as your normal user.
+
+```sh
+cd Soundux-Additions
+./update-local.sh
+```
+
+The script fetches the pinned submodules, builds the current checkout, and installs an independent copy in `~/.local/opt/soundux-plus/`. Open **Soundux+** in your applications menu. Its launcher replaces the user-level `io.github.Soundux.desktop` entry and takes precedence over the Flatpak launcher. The Flatpak and your settings remain installed.
+
+For updates, quit Soundux from the tray, update your checkout or edit the source, and run the same script again. It synchronizes the installed `dist/` directory, removing obsolete frontend files. Use `JOBS=2 ./update-local.sh` to reduce the default three parallel build jobs.
+
+### Manual build
+
 Clone the repository
 ```sh
-git clone https://github.com/Soundux/Soundux.git
-cd Soundux
+git clone https://github.com/guthryHahm/Soundux-Additions.git
+cd Soundux-Additions
 git submodule update --init --recursive
 ```
 Create a build folder and start compilation
 ```sh
 mkdir build
 cd build
-cmake ..
+cmake .. -DCMAKE_BUILD_TYPE=Release
 cmake --build . --config Release
 ```
 To start the program
 ```sh
 ./soundux # .\soundux.exe on Windows
 ```
+
+On Wayland, run `GDK_BACKEND=x11 ./soundux` through XWayland for libwnck window icon support.
 
 ## 🖥️ Install
 

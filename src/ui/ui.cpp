@@ -761,7 +761,7 @@ namespace Soundux::Objects
     std::optional<std::string> Window::saveRollingRecording()
     {
         auto currentTab = Globals::gData.getTab(Globals::gSettings.selectedTab);
-        std::filesystem::path fallbackPath = currentTab ? currentTab->path : std::filesystem::current_path();
+        std::filesystem::path fallbackPath = currentTab ? std::filesystem::path(currentTab->path) : std::filesystem::current_path();
         std::filesystem::path savePath = Globals::gSettings.rollingRecordingPath;
         std::error_code pathError;
 
