@@ -105,6 +105,9 @@ namespace Soundux
             virtual void mainLoop() = 0;
 
             virtual void onAdminRequired() = 0;
+#if defined(__linux__)
+            virtual void onOutputsChanged() = 0;
+#endif
             virtual void onSettingsChanged() = 0;
             virtual void onSwitchOnConnectDetected(bool) = 0;
             virtual void onSoundPlayed(const PlayingSound &);

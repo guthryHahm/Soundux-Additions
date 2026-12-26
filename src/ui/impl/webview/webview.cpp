@@ -1,4 +1,7 @@
 #include "webview.hpp"
+#if defined(__linux__)
+#include "outputs.hpp"
+#endif
 #include <core/global/globals.hpp>
 #include <chrono>
 #include <cstdint>
@@ -66,6 +69,9 @@ namespace Soundux::Objects
 #endif
 
         exposeFunctions();
+#if defined(__linux__)
+        webview->injectCode(outputScript);
+#endif
         fetchTranslations();
         webview->injectCode(R"js(
             window.sounduxDiagLog = function(message) {
@@ -818,6 +824,16 @@ namespace Soundux::Objects
         }));
 
         auto settings = tray->addEntry(Tray::Submenu(translations.settings));
+#if defined(__linux__)
+        if (Globals::gSettings.audioBackend == Enums::BackendType::PipeWire)
+        {
+            settings->addEntries(Tray::SyncedToggle("Hide virtual sink (restart required)", Globals::gSettings.hideVirtualSink,
+                [this](bool) {
+                    Config{Globals::gData, Globals::gSettings}.save();
+                    onSettingsChanged();
+                }));
+        }
+#endif
         settings->addEntries(Tray::SyncedToggle(translations.muteDuringPlayback, Globals::gSettings.muteDuringPlayback,
                                                 [this]([[maybe_unused]] bool state) {
                                                     changeSettings(Globals::gSettings);
@@ -947,11 +963,27 @@ namespace Soundux::Objects
     }
     Settings WebView::changeSettings(Settings newSettings)
     {
+#if defined(__linux__)
+        const auto previousOutputs = Globals::gSettings.outputs;
+#endif
         auto rtn = Window::changeSettings(newSettings);
+#if defined(__linux__)
+        if (previousOutputs != rtn.outputs)
+        {
+            Config{Globals::gData, rtn}.save();
+        }
+#endif
         tray->update();
 
         return rtn;
     }
+#if defined(__linux__)
+    void WebView::onOutputsChanged()
+    {
+        if (webviewRunning && webviewLoaded)
+            webview->runCode("if (window.sounduxRefreshOutputs) window.sounduxRefreshOutputs();");
+    }
+#endif
     void WebView::onSettingsChanged()
     {
         updateHotkeyLayoutUi();

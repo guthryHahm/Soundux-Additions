@@ -2,12 +2,26 @@
 #if defined(__linux__)
 #include <cstdint>
 #include <pipewire/pipewire.h>
+#include <pipewire/filter.h>
+#include <pipewire/thread-loop.h>
 
 namespace Soundux
 {
     namespace PipeWireApi
     {
         bool setup();
+        bool loadFilter();
+        inline decltype(&pw_filter_new_simple) filter_new_simple;
+        inline decltype(&pw_filter_destroy) filter_destroy;
+        inline decltype(&pw_filter_connect) filter_connect;
+        inline decltype(&pw_filter_add_port) filter_add_port;
+        inline decltype(&pw_filter_get_dsp_buffer) filter_get_dsp_buffer;
+        inline decltype(&pw_thread_loop_new) thread_loop_new;
+        inline decltype(&pw_thread_loop_get_loop) thread_loop_get_loop;
+        inline decltype(&pw_thread_loop_start) thread_loop_start;
+        inline decltype(&pw_thread_loop_stop) thread_loop_stop;
+        inline decltype(&pw_thread_loop_destroy) thread_loop_destroy;
+
 
         //* We declare function pointers here so that we can use dlsym to assign them later.
         inline pw_core *(*context_connect)(pw_context *, pw_properties *, std::size_t);

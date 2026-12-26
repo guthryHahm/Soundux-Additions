@@ -16,6 +16,31 @@ template <typename T> void loadFunc(void *so, T &function, const std::string &na
     }
 }
 
+bool Soundux::PipeWireApi::loadFilter()
+{
+    static auto *library = dlopen("libpipewire-0.3.so.0", RTLD_LAZY);
+    if (!library)
+        return false;
+    try
+    {
+        loadFunc(library, filter_new_simple, "pw_filter_new_simple");
+        loadFunc(library, filter_destroy, "pw_filter_destroy");
+        loadFunc(library, filter_connect, "pw_filter_connect");
+        loadFunc(library, filter_add_port, "pw_filter_add_port");
+        loadFunc(library, filter_get_dsp_buffer, "pw_filter_get_dsp_buffer");
+        loadFunc(library, thread_loop_new, "pw_thread_loop_new");
+        loadFunc(library, thread_loop_get_loop, "pw_thread_loop_get_loop");
+        loadFunc(library, thread_loop_start, "pw_thread_loop_start");
+        loadFunc(library, thread_loop_stop, "pw_thread_loop_stop");
+        loadFunc(library, thread_loop_destroy, "pw_thread_loop_destroy");
+        return true;
+    }
+    catch (const std::exception &)
+    {
+        return false;
+    }
+}
+
 bool Soundux::PipeWireApi::setup()
 {
     auto *libpulse = dlopen("libpipewire-0.3.so.0", RTLD_LAZY);

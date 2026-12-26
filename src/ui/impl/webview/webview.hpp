@@ -39,6 +39,9 @@ namespace Soundux
             void onHotKeyReceived(const std::vector<int> &keys) override;
 
             void onAdminRequired() override;
+#if defined(__linux__)
+            void onOutputsChanged() override;
+#endif
             void onSettingsChanged() override;
             void onSwitchOnConnectDetected(bool state) override;
             void onError(const Enums::ErrorCode &error) override;
