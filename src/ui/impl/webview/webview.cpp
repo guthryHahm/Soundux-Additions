@@ -169,22 +169,10 @@ namespace Soundux::Objects
                     display.textContent = displayText;
                 }
 
-                const existing = document.getElementById("soundux-random-pitch-settings");
                 const settingsGrid = document.querySelector(".settings-grid");
-                const activeDialog = document.querySelector(".v-dialog__content--active .v-card-text") ||
-                                     document.querySelector(".v-dialog .v-card-text");
-                const parent = settingsGrid || activeDialog;
-                if (!parent) {
-                    window.setTimeout(function() {
-                        const state = window.sounduxRandomPitchState;
-                        if (state && window.sounduxUpdateRandomPitchUi) {
-                            window.sounduxUpdateRandomPitchUi(state.enabled, state.sequence);
-                        }
-                    }, 100);
-                    return;
-                }
+                if (!settingsGrid) return;
 
-                let panel = existing;
+                let panel = settingsGrid.querySelector("#soundux-random-pitch-settings");
                 if (!panel) {
                     panel = document.createElement("div");
                     panel.id = "soundux-random-pitch-settings";
@@ -235,16 +223,7 @@ namespace Soundux::Objects
                     clear.style.background = "rgba(255,255,255,.08)";
                     clear.onclick = function() { window.sounduxClearRandomPitchHotkey && window.sounduxClearRandomPitchHotkey(); };
                     panel.appendChild(clear);
-                }
-
-                if (settingsGrid) {
-                    if (panel.parentNode !== settingsGrid) {
-                        settingsGrid.insertBefore(panel, settingsGrid.lastElementChild);
-                    } else if (panel.nextElementSibling !== settingsGrid.lastElementChild) {
-                        settingsGrid.insertBefore(panel, settingsGrid.lastElementChild);
-                    }
-                } else if (panel.parentNode !== parent) {
-                    parent.appendChild(panel);
+                    settingsGrid.insertBefore(panel, settingsGrid.lastElementChild);
                 }
 
                 const toggle = document.getElementById("soundux-random-pitch-toggle");
@@ -262,28 +241,6 @@ namespace Soundux::Objects
                     }
                 }
             };
-
-            window.sounduxInstallRandomPitchObserver = function() {
-                if (window.sounduxRandomPitchObserverInstalled) {
-                    return;
-                }
-                window.sounduxRandomPitchObserverInstalled = true;
-                const observer = new MutationObserver(function() {
-                    const state = window.sounduxRandomPitchState;
-                    if (state) {
-                        window.sounduxUpdateRandomPitchUi(state.enabled, state.sequence);
-                    }
-                });
-                observer.observe(document.documentElement, { childList: true, subtree: true });
-                window.setInterval(function() {
-                    const state = window.sounduxRandomPitchState;
-                    if (state && document.querySelector(".settings-grid") &&
-                        !document.getElementById("soundux-random-pitch-settings")) {
-                        window.sounduxUpdateRandomPitchUi(state.enabled, state.sequence);
-                    }
-                }, 500);
-            };
-            window.sounduxInstallRandomPitchObserver();
 
         )js");
 
@@ -312,22 +269,10 @@ namespace Soundux::Objects
                     display.textContent = status;
                 }
 
-                const existing = document.getElementById("soundux-recorder-settings");
                 const settingsGrid = document.querySelector(".settings-grid");
-                const activeDialog = document.querySelector(".v-dialog__content--active .v-card-text") ||
-                                     document.querySelector(".v-dialog .v-card-text");
-                const parent = settingsGrid || activeDialog;
-                if (!parent) {
-                    window.setTimeout(function() {
-                        const state = window.sounduxRecorderState;
-                        if (state && window.sounduxUpdateRecorderUi) {
-                            window.sounduxUpdateRecorderUi(state.status, state.path, state.sequence);
-                        }
-                    }, 100);
-                    return;
-                }
+                if (!settingsGrid) return;
 
-                let panel = existing;
+                let panel = settingsGrid.querySelector("#soundux-recorder-settings");
                 if (!panel) {
                     panel = document.createElement("div");
                     panel.id = "soundux-recorder-settings";
@@ -394,16 +339,7 @@ namespace Soundux::Objects
                             window.sounduxClearRollingRecordingHotkey();
                     };
                     panel.appendChild(clear);
-                }
-
-                if (settingsGrid) {
-                    if (panel.parentNode !== settingsGrid) {
-                        settingsGrid.insertBefore(panel, settingsGrid.lastElementChild);
-                    } else if (panel.nextElementSibling !== settingsGrid.lastElementChild) {
-                        settingsGrid.insertBefore(panel, settingsGrid.lastElementChild);
-                    }
-                } else if (panel.parentNode !== parent) {
-                    parent.appendChild(panel);
+                    settingsGrid.insertBefore(panel, settingsGrid.lastElementChild);
                 }
 
                 const input = document.getElementById("soundux-recorder-path");
@@ -419,27 +355,22 @@ namespace Soundux::Objects
                 }
             };
 
-            window.sounduxInstallRecorderObserver = function() {
-                if (window.sounduxRecorderObserverInstalled) {
-                    return;
+            // Vue mounts the grid lazily. Insert missing panels once per grid;
+            // repositioning both on every mutation makes them displace each other.
+            const settingsObserver = new MutationObserver(function() {
+                const grid = document.querySelector(".settings-grid");
+                if (!grid) return;
+
+                const pitch = window.sounduxRandomPitchState;
+                if (pitch && !grid.querySelector("#soundux-random-pitch-settings")) {
+                    window.sounduxUpdateRandomPitchUi(pitch.enabled, pitch.sequence);
                 }
-                window.sounduxRecorderObserverInstalled = true;
-                const observer = new MutationObserver(function() {
-                    const state = window.sounduxRecorderState;
-                    if (state) {
-                        window.sounduxUpdateRecorderUi(state.status, state.path, state.sequence);
-                    }
-                });
-                observer.observe(document.documentElement, { childList: true, subtree: true });
-                window.setInterval(function() {
-                    const state = window.sounduxRecorderState;
-                    if (state && document.querySelector(".settings-grid") &&
-                        !document.getElementById("soundux-recorder-settings")) {
-                        window.sounduxUpdateRecorderUi(state.status, state.path, state.sequence);
-                    }
-                }, 500);
-            };
-            window.sounduxInstallRecorderObserver();
+                const recorder = window.sounduxRecorderState;
+                if (recorder && !grid.querySelector("#soundux-recorder-settings")) {
+                    window.sounduxUpdateRecorderUi(recorder.status, recorder.path, recorder.sequence);
+                }
+            });
+            settingsObserver.observe(document, { childList: true, subtree: true });
         )js");
 
         webview->setCloseCallback([this]() { return onClose(); });
