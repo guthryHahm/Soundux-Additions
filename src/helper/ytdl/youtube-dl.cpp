@@ -1,42 +1,73 @@
 #include "youtube-dl.hpp"
 #include <core/global/globals.hpp>
 #include <fancy.hpp>
-#include <helper/misc/misc.hpp>
+#if defined(__linux__)
+#include <glib.h>
+#endif
 #include <optional>
 
 namespace Soundux::Objects
 {
     namespace
     {
-        TinyProcessLib::Process::string_type processString(const std::string &value)
+        using Arguments = std::vector<std::string>;
+
+        // TinyProcessLib uses execv on Linux and joins arguments on Windows.
+        std::string argument(const std::string &value)
         {
+#if defined(_WIN32)
+            return "\"" + value + "\"";
+#else
             return value;
+#endif
+        }
+
+        Arguments probe(const char *name, const char *versionFlag)
+        {
+            std::string executable = name;
+#if defined(__linux__)
+            auto *path = g_find_program_in_path(name);
+            if (!path)
+                return {};
+            executable = path;
+            g_free(path);
+#endif
+            auto discard = [](const char *, std::size_t) {};
+            TinyProcessLib::Process process(Arguments{executable, versionFlag}, "", discard, discard);
+            if (process.get_exit_status() != 0)
+                return {};
+            return {executable};
         }
     } // namespace
 
     const std::regex YoutubeDl::urlRegex(
-        R"(https?:\/\/(www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_\+.~#?&\/\/=]*))");
+        R"(https?://[-a-zA-Z0-9._]+(?::[0-9]{1,5})?(?:[/?#][^\s"]*)?)");
 
     void YoutubeDl::setup()
     {
-        TinyProcessLib::Process ytdlVersion(
-            processString("youtube-dl --version"), processString(""),
-            []([[maybe_unused]] const char *message, [[maybe_unused]] std::size_t size) {},
-            []([[maybe_unused]] const char *message, [[maybe_unused]] std::size_t size) {});
-        TinyProcessLib::Process ffmpegVersion(
-            processString("ffmpeg -version"), processString(""),
-            []([[maybe_unused]] const char *message, [[maybe_unused]] std::size_t size) {},
-            []([[maybe_unused]] const char *message, [[maybe_unused]] std::size_t size) {});
+        downloader = probe("yt-dlp", "--version");
+        if (!downloader.empty())
+            downloader.insert(downloader.end(), {"--compat-options", "youtube-dl"});
+        else
+            downloader = probe("youtube-dl", "--version");
 
-        isAvailable = ytdlVersion.get_exit_status() == 0 && ffmpegVersion.get_exit_status() == 0;
-        if (!isAvailable)
+        const bool ffmpeg = !probe("ffmpeg", "-version").empty();
+        unavailableReason.clear();
+        if (downloader.empty())
+            unavailableReason = "Install yt-dlp or youtube-dl";
+        if (!ffmpeg)
+            unavailableReason += unavailableReason.empty() ? "Install FFmpeg" : " and FFmpeg";
+        if (!available())
         {
-            Fancy::fancy.logTime().warning() << "youtube-dl or ffmpeg is not available!" << std::endl;
+            unavailableReason += " and restart Soundux+.";
+            Fancy::fancy.logTime().warning() << unavailableReason << std::endl;
         }
+        else
+            Fancy::fancy.logTime().message() << "Downloader ready: " << downloader.front() << std::endl;
     }
     std::optional<nlohmann::json> YoutubeDl::getInfo(const std::string &url) const
     {
-        if (!isAvailable)
+        if (!available())
         {
             return std::nullopt;
         }
@@ -47,13 +78,16 @@ namespace Soundux::Objects
             return std::nullopt;
         }
 
-        auto [result, success] = Helpers::getResultCompact("youtube-dl -i -j \"" + url + "\"");
-        if (success)
+        auto args = downloader;
+        args.insert(args.end(), {"--no-playlist", "--dump-json", argument(url)});
+        std::string result;
+        TinyProcessLib::Process info(args, "", [&](const char *data, std::size_t size) { result.append(data, size); });
+        if (info.get_exit_status() == 0)
         {
             auto json = nlohmann::json::parse(result, nullptr, false);
             if (json.is_discarded())
             {
-                Fancy::fancy.logTime().warning() << "Failed to parse youtube-dl information" << std::endl;
+                Fancy::fancy.logTime().warning() << "Failed to parse downloader information" << std::endl;
                 Globals::gGui->onError(Enums::ErrorCode::YtdlInvalidJson);
                 return std::nullopt;
             }
@@ -75,13 +109,13 @@ namespace Soundux::Objects
             return j;
         }
 
-        Fancy::fancy.logTime().warning() << "Failed to get info from youtube-dl" << std::endl;
+        Fancy::fancy.logTime().warning() << "Failed to get media information" << std::endl;
         Globals::gGui->onError(Enums::ErrorCode::YtdlInformationUnknown);
         return std::nullopt;
     }
     bool YoutubeDl::download(const std::string &url)
     {
-        if (!isAvailable)
+        if (!available())
         {
             Globals::gGui->onError(Enums::ErrorCode::YtdlNotFound);
             return false;
@@ -109,21 +143,16 @@ namespace Soundux::Objects
                 currentDownload.reset();
             }
 
-            const auto command = "youtube-dl --extract-audio --audio-format mp3 --no-mtime \"" + url + "\" -o \"" +
-                                 currentTab->path + "/%(title)s.%(ext)s" + "\"";
-            currentDownload.emplace(processString(command), processString(""), [](const char *rawData, std::size_t dataLen) {
-                                        std::string data(rawData, dataLen);
-                                        static const std::regex progressRegex(R"(([0-9.,]+)%.*(ETA (.+)))");
-
-                                        std::smatch match;
-                                        if (std::regex_search(data, match, progressRegex))
-                                        {
-                                            if (match[1].matched && match[3].matched)
-                                            {
-                                                Globals::gGui->onDownloadProgressed(std::stof(match[1]), match[3]);
-                                            }
-                                        }
-                                    });
+            auto args = downloader;
+            args.insert(args.end(), {"--no-playlist", "--extract-audio", "--audio-format", "mp3", "--no-mtime",
+                                     "--newline", "-o", argument(currentTab->path + "/%(title)s.%(ext)s"), argument(url)});
+            currentDownload.emplace(args, "", [](const char *rawData, std::size_t dataLen) {
+                std::string data(rawData, dataLen);
+                static const std::regex progressRegex(R"(([0-9]+(?:\.[0-9]+)?)%.*ETA ([0-9:]+))");
+                std::smatch match;
+                if (std::regex_search(data, match, progressRegex))
+                    Globals::gGui->onDownloadProgressed(std::stof(match[1]), match[2]);
+            });
 
             Fancy::fancy.logTime().success() << "Started download of " >> url << std::endl;
             auto rtn = currentDownload->get_exit_status() == 0;
@@ -149,6 +178,6 @@ namespace Soundux::Objects
     }
     bool YoutubeDl::available() const
     {
-        return isAvailable;
+        return !downloader.empty() && unavailableReason.empty();
     }
 } // namespace Soundux::Objects

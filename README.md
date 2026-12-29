@@ -89,11 +89,13 @@ Please refer to your distro instructions on how to install
 - Libwnck3 (optional, for icon support)
 - Webkit2gtk
 - libappindicator3
-- [youtube-dl](https://youtube-dl.org/) & [ffmpeg](https://www.ffmpeg.org/) (optional, for downloader support)
+- Optional downloader support requires [FFmpeg](https://www.ffmpeg.org/) and [yt-dlp](https://github.com/yt-dlp/yt-dlp) or [youtube-dl](https://youtube-dl.org/). Soundux+ prefers yt-dlp.
 ## <img src="https://www.vectorlogo.zone/logos/microsoft/microsoft-icon.svg" height="20"/> Windows
 - [VB-CABLE](https://vb-audio.com/Cable/) (Our installer automatically installs VB-CABLE)
 - [Webview2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) (Is also shipped with the installer)
-- [youtube-dl](https://youtube-dl.org/) & [ffmpeg](https://www.ffmpeg.org/) (optional, for downloader support)
+- Optional downloader support requires [FFmpeg](https://www.ffmpeg.org/) and [yt-dlp](https://github.com/yt-dlp/yt-dlp) or [youtube-dl](https://youtube-dl.org/). Soundux+ prefers yt-dlp.
+
+To download audio, restart Soundux+ after installing the tools and select a soundboard folder outside Favorites.
 
 # 📥 Installation
 
@@ -179,6 +181,12 @@ cd Soundux-Additions
 The script fetches the pinned submodules, builds the current checkout, and installs an independent copy in `~/.local/opt/soundux-plus/`. Open **Soundux+** in your applications menu. Its launcher replaces the user-level `io.github.Soundux.desktop` entry and takes precedence over the Flatpak launcher. The Flatpak and your settings remain installed.
 
 For updates, quit Soundux from the tray, update your checkout or edit the source, and run the same script again. It synchronizes the installed `dist/` directory, removing obsolete frontend files. Use `JOBS=2 ./update-local.sh` to reduce the default three parallel build jobs.
+
+### PipeWire outputs
+
+Join a voice channel once and select the recording app in Soundux+. The selection is saved by application ID. If the app closes its microphone stream, the entry shows **(unavailable)**. Soundux+ restores the selection automatically when the stream returns. Clearing the selection explicitly removes the preference. Leave Discord's playback device set to your headphones or speakers.
+
+To keep the virtual device out of desktop playback menus, open **Soundux+ tray icon → Settings → Hide virtual sink (restart required)**, then quit from the tray and reopen Soundux+. This optional PipeWire mode uses an audio filter with linkable ports. It remains visible in graph tools. If the filter cannot start, Soundux+ falls back to the regular virtual sink.
 
 ### Manual build
 

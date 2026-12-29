@@ -1,7 +1,11 @@
 #if defined(__linux__)
 #include "pipewire.hpp"
 #include "forward.hpp"
+#include "private_sink.hpp"
+#include <core/global/globals.hpp>
+#include <glib-unix.h>
 #include <fancy.hpp>
+#include <algorithm>
 #include <memory>
 #include <nlohmann/json.hpp>
 #include <optional>
@@ -12,6 +16,8 @@ namespace Soundux::Objects
 {
     void PipeWire::sync()
     {
+        // Registry callbacks can synchronously bind a node or port.
+        std::lock_guard lock(loopMutex);
         spa_hook coreListener;
         int pending = 0;
 
@@ -67,7 +73,7 @@ namespace Soundux::Objects
             }
             if (const auto *monitor = spa_dict_lookup(info->props, "stream.monitor"); monitor)
             {
-                self.isMonitor = true;
+                self.isMonitor = std::string(monitor) == "true" || std::string(monitor) == "1";
             }
 
             //* Yes this is swapped. (For compatibility reasons)
@@ -211,7 +217,7 @@ namespace Soundux::Objects
 
                 Node node;
                 node.id = id;
-                node.rawName = name;
+                node.rawName = name ? name : "";
 
                 spa_hook listener;
                 pw_node_events events = {};
@@ -273,6 +279,8 @@ namespace Soundux::Objects
                         {
                             auto &node = scopedNodes->at(port.parentNode);
                             node.ports.emplace(id, port);
+                            if (port.direction == SPA_DIRECTION_INPUT && !node.applicationBinary.empty())
+                                thiz->scheduleRefresh();
                             scopedPorts->erase(id);
                         }
                     }
@@ -289,15 +297,55 @@ namespace Soundux::Objects
             auto scopedNodes = thiz->nodes.scoped();
             if (scopedNodes->find(id) != scopedNodes->end())
             {
+                if (!scopedNodes->at(id).applicationBinary.empty())
+                    thiz->scheduleRefresh();
                 scopedNodes->erase(id);
+                return;
             }
 
+            // Bound ports live in their parent node once enumeration finishes.
+            for (auto &[nodeId, node] : *scopedNodes)
+            {
+                if (node.ports.erase(id))
+                {
+                    if (!node.applicationBinary.empty())
+                        thiz->scheduleRefresh();
+                    break;
+                }
+            }
             auto scopedPorts = thiz->ports.scoped();
             if (scopedPorts->find(id) != scopedPorts->end())
             {
                 scopedPorts->erase(id);
             }
         }
+    }
+
+    void PipeWire::scheduleRefresh()
+    {
+        // A stereo stream announces its node and ports separately. Deliver
+        // one notification outside the registry and its scoped locks.
+        if (!loopWatch || refreshTimer)
+            return;
+        refreshTimer = g_timeout_add(150, [](gpointer data) -> gboolean {
+            auto *backend = static_cast<PipeWire *>(data);
+            {
+                std::lock_guard lock(backend->loopMutex);
+                backend->refreshTimer = 0;
+            }
+            // A preferred target may appear while a clip or passthrough is already active.
+            if (!Globals::gAudio.getPlayingSounds().empty() || !backend->currentlyPassedThrough().empty())
+            {
+                for (const auto &id : Globals::gSettings.outputs)
+                {
+                    if (auto app = backend->getRecordingApp(id))
+                        backend->inputSoundTo(app);
+                }
+            }
+            if (Globals::gGui)
+                Globals::gGui->onOutputsChanged();
+            return G_SOURCE_REMOVE;
+        }, this);
     }
 
     bool PipeWire::setup()
@@ -346,11 +394,50 @@ namespace Soundux::Objects
             Fancy::fancy.logTime().warning() << "Failed to retrieve default microphone" << std::endl;
         }
 
-        return createNullSink();
+        if (Globals::gSettings.hideVirtualSink)
+        {
+            hiddenSink = std::make_shared<PrivateSink>();
+            if (!hiddenSink->start())
+            {
+                hiddenSink.reset();
+                Fancy::fancy.logTime().warning() << "Private PipeWire filter unavailable, using visible sink" << std::endl;
+            }
+        }
+        if (!hiddenSink && !createNullSink())
+            return false;
+
+        // The existing synchronous round trips only pump the registry on
+        // demand. Also dispatch pending events while the GTK UI is idle.
+        auto *pwLoop = PipeWireApi::main_loop_get_loop(loop);
+        loopWatch = g_unix_fd_add(pw_loop_get_fd(pwLoop), G_IO_IN, [](int, GIOCondition events, gpointer data) -> gboolean {
+            auto *backend = static_cast<PipeWire *>(data);
+            std::lock_guard lock(backend->loopMutex);
+            if (events & (G_IO_HUP | G_IO_ERR | G_IO_NVAL))
+            {
+                backend->loopWatch = 0;
+                return G_SOURCE_REMOVE;
+            }
+            auto *loop = PipeWireApi::main_loop_get_loop(backend->loop);
+            pw_loop_enter(loop);
+            pw_loop_iterate(loop, 0);
+            pw_loop_leave(loop);
+            return G_SOURCE_CONTINUE;
+        }, this);
+        return true;
+    }
+
+    std::shared_ptr<AudioMixer> PipeWire::privateMixer() const
+    {
+        return hiddenSink ? hiddenSink->mixer : nullptr;
     }
 
     void PipeWire::destroy()
     {
+        hiddenSink.reset();
+        if (loopWatch)
+            g_source_remove(loopWatch);
+        if (refreshTimer)
+            g_source_remove(refreshTimer);
         PipeWireApi::proxy_destroy(reinterpret_cast<pw_proxy *>(registry));
         PipeWireApi::core_disconnect(core);
         PipeWireApi::context_destroy(context);
@@ -536,7 +623,10 @@ namespace Soundux::Objects
         auto scopedNodes = nodes.scoped();
         for (const auto &[nodeId, node] : *scopedNodes)
         {
-            if (node.applicationBinary == app)
+            if (node.applicationBinary == app && !node.isMonitor &&
+                std::any_of(node.ports.begin(), node.ports.end(), [](const auto &entry) {
+                    return entry.second.direction == SPA_DIRECTION_INPUT;
+                }))
             {
                 PipeWireRecordingApp app;
                 app.pid = node.pid;
@@ -636,7 +726,7 @@ namespace Soundux::Objects
 
         for (const auto &[nodeId, node] : nodes)
         {
-            if (node.applicationBinary != app->application)
+            if (node.applicationBinary != app->application || node.isMonitor)
                 continue;
 
             for (const auto &[portId, port] : ports)

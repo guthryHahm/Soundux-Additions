@@ -1,4 +1,8 @@
 #include "webview.hpp"
+#if defined(__linux__)
+#include "outputs.hpp"
+#include <glib.h>
+#endif
 #include <core/global/globals.hpp>
 #include <chrono>
 #include <cstdint>
@@ -66,6 +70,36 @@ namespace Soundux::Objects
 #endif
 
         exposeFunctions();
+#if defined(__linux__)
+        webview->injectCode(outputScript);
+#endif
+        // The compiled UI disables the button without a destination, and
+        // otherwise shows one generic error for both external tools.
+        webview->injectCode("window.sounduxDownloaderIssue = " +
+                            nlohmann::json(Globals::gYtdl.missingDependencies()).dump() + ";");
+        webview->injectCode(R"js(
+            document.addEventListener("DOMContentLoaded", function() {
+                const update = () => {
+                    const button = document.querySelector("button .mdi-download")?.closest("button");
+                    if (button) {
+                        const hint = button.disabled ? "Select a soundboard tab outside Favorites to download audio."
+                                                     : window.sounduxDownloaderIssue;
+                        button.title = hint;
+                        if (hint) button.setAttribute("aria-description", hint);
+                        else button.removeAttribute("aria-description");
+                    }
+                    if (!window.sounduxDownloaderIssue) return;
+                    const dialog = document.querySelector(".v-dialog .v-card__title .mdi-download");
+                    const alert = dialog?.closest(".v-card")?.querySelector(".v-alert__content");
+                    if (alert && alert.textContent !== window.sounduxDownloaderIssue)
+                        alert.textContent = window.sounduxDownloaderIssue;
+                };
+                update();
+                new MutationObserver(update).observe(document.body, {
+                    childList: true, subtree: true, attributes: true, attributeFilter: ["disabled"]
+                });
+            });
+        )js");
         fetchTranslations();
         webview->injectCode(R"js(
             window.sounduxDiagLog = function(message) {
@@ -163,22 +197,10 @@ namespace Soundux::Objects
                     display.textContent = displayText;
                 }
 
-                const existing = document.getElementById("soundux-random-pitch-settings");
                 const settingsGrid = document.querySelector(".settings-grid");
-                const activeDialog = document.querySelector(".v-dialog__content--active .v-card-text") ||
-                                     document.querySelector(".v-dialog .v-card-text");
-                const parent = settingsGrid || activeDialog;
-                if (!parent) {
-                    window.setTimeout(function() {
-                        const state = window.sounduxRandomPitchState;
-                        if (state && window.sounduxUpdateRandomPitchUi) {
-                            window.sounduxUpdateRandomPitchUi(state.enabled, state.sequence);
-                        }
-                    }, 100);
-                    return;
-                }
+                if (!settingsGrid) return;
 
-                let panel = existing;
+                let panel = settingsGrid.querySelector("#soundux-random-pitch-settings");
                 if (!panel) {
                     panel = document.createElement("div");
                     panel.id = "soundux-random-pitch-settings";
@@ -229,16 +251,7 @@ namespace Soundux::Objects
                     clear.style.background = "rgba(255,255,255,.08)";
                     clear.onclick = function() { window.sounduxClearRandomPitchHotkey && window.sounduxClearRandomPitchHotkey(); };
                     panel.appendChild(clear);
-                }
-
-                if (settingsGrid) {
-                    if (panel.parentNode !== settingsGrid) {
-                        settingsGrid.insertBefore(panel, settingsGrid.lastElementChild);
-                    } else if (panel.nextElementSibling !== settingsGrid.lastElementChild) {
-                        settingsGrid.insertBefore(panel, settingsGrid.lastElementChild);
-                    }
-                } else if (panel.parentNode !== parent) {
-                    parent.appendChild(panel);
+                    settingsGrid.insertBefore(panel, settingsGrid.lastElementChild);
                 }
 
                 const toggle = document.getElementById("soundux-random-pitch-toggle");
@@ -256,28 +269,6 @@ namespace Soundux::Objects
                     }
                 }
             };
-
-            window.sounduxInstallRandomPitchObserver = function() {
-                if (window.sounduxRandomPitchObserverInstalled) {
-                    return;
-                }
-                window.sounduxRandomPitchObserverInstalled = true;
-                const observer = new MutationObserver(function() {
-                    const state = window.sounduxRandomPitchState;
-                    if (state) {
-                        window.sounduxUpdateRandomPitchUi(state.enabled, state.sequence);
-                    }
-                });
-                observer.observe(document.documentElement, { childList: true, subtree: true });
-                window.setInterval(function() {
-                    const state = window.sounduxRandomPitchState;
-                    if (state && document.querySelector(".settings-grid") &&
-                        !document.getElementById("soundux-random-pitch-settings")) {
-                        window.sounduxUpdateRandomPitchUi(state.enabled, state.sequence);
-                    }
-                }, 500);
-            };
-            window.sounduxInstallRandomPitchObserver();
 
         )js");
 
@@ -306,22 +297,10 @@ namespace Soundux::Objects
                     display.textContent = status;
                 }
 
-                const existing = document.getElementById("soundux-recorder-settings");
                 const settingsGrid = document.querySelector(".settings-grid");
-                const activeDialog = document.querySelector(".v-dialog__content--active .v-card-text") ||
-                                     document.querySelector(".v-dialog .v-card-text");
-                const parent = settingsGrid || activeDialog;
-                if (!parent) {
-                    window.setTimeout(function() {
-                        const state = window.sounduxRecorderState;
-                        if (state && window.sounduxUpdateRecorderUi) {
-                            window.sounduxUpdateRecorderUi(state.status, state.path, state.sequence);
-                        }
-                    }, 100);
-                    return;
-                }
+                if (!settingsGrid) return;
 
-                let panel = existing;
+                let panel = settingsGrid.querySelector("#soundux-recorder-settings");
                 if (!panel) {
                     panel = document.createElement("div");
                     panel.id = "soundux-recorder-settings";
@@ -388,16 +367,7 @@ namespace Soundux::Objects
                             window.sounduxClearRollingRecordingHotkey();
                     };
                     panel.appendChild(clear);
-                }
-
-                if (settingsGrid) {
-                    if (panel.parentNode !== settingsGrid) {
-                        settingsGrid.insertBefore(panel, settingsGrid.lastElementChild);
-                    } else if (panel.nextElementSibling !== settingsGrid.lastElementChild) {
-                        settingsGrid.insertBefore(panel, settingsGrid.lastElementChild);
-                    }
-                } else if (panel.parentNode !== parent) {
-                    parent.appendChild(panel);
+                    settingsGrid.insertBefore(panel, settingsGrid.lastElementChild);
                 }
 
                 const input = document.getElementById("soundux-recorder-path");
@@ -413,27 +383,22 @@ namespace Soundux::Objects
                 }
             };
 
-            window.sounduxInstallRecorderObserver = function() {
-                if (window.sounduxRecorderObserverInstalled) {
-                    return;
+            // Vue mounts the grid lazily. Insert missing panels once per grid;
+            // repositioning both on every mutation makes them displace each other.
+            const settingsObserver = new MutationObserver(function() {
+                const grid = document.querySelector(".settings-grid");
+                if (!grid) return;
+
+                const pitch = window.sounduxRandomPitchState;
+                if (pitch && !grid.querySelector("#soundux-random-pitch-settings")) {
+                    window.sounduxUpdateRandomPitchUi(pitch.enabled, pitch.sequence);
                 }
-                window.sounduxRecorderObserverInstalled = true;
-                const observer = new MutationObserver(function() {
-                    const state = window.sounduxRecorderState;
-                    if (state) {
-                        window.sounduxUpdateRecorderUi(state.status, state.path, state.sequence);
-                    }
-                });
-                observer.observe(document.documentElement, { childList: true, subtree: true });
-                window.setInterval(function() {
-                    const state = window.sounduxRecorderState;
-                    if (state && document.querySelector(".settings-grid") &&
-                        !document.getElementById("soundux-recorder-settings")) {
-                        window.sounduxUpdateRecorderUi(state.status, state.path, state.sequence);
-                    }
-                }, 500);
-            };
-            window.sounduxInstallRecorderObserver();
+                const recorder = window.sounduxRecorderState;
+                if (recorder && !grid.querySelector("#soundux-recorder-settings")) {
+                    window.sounduxUpdateRecorderUi(recorder.status, recorder.path, recorder.sequence);
+                }
+            });
+            settingsObserver.observe(document, { childList: true, subtree: true });
         )js");
 
         webview->setCloseCallback([this]() { return onClose(); });
@@ -779,7 +744,17 @@ namespace Soundux::Objects
                                                 Webview::JavaScriptFunction("window.getTranslation", "tray.exit"))
                                             .get();
 
+#if defined(__linux__)
+                    // The translation worker must not construct GTK widgets.
+                    g_idle_add([](gpointer data) -> gboolean {
+                        auto *view = static_cast<WebView *>(data);
+                        if (view->webviewRunning)
+                            view->setupTray();
+                        return G_SOURCE_REMOVE;
+                    }, this);
+#else
                     setupTray();
+#endif
                 });
 
 #if defined(_WIN32)
@@ -818,6 +793,16 @@ namespace Soundux::Objects
         }));
 
         auto settings = tray->addEntry(Tray::Submenu(translations.settings));
+#if defined(__linux__)
+        if (Globals::gSettings.audioBackend == Enums::BackendType::PipeWire)
+        {
+            settings->addEntries(Tray::SyncedToggle("Hide virtual sink (restart required)", Globals::gSettings.hideVirtualSink,
+                [this](bool) {
+                    Config{Globals::gData, Globals::gSettings}.save();
+                    onSettingsChanged();
+                }));
+        }
+#endif
         settings->addEntries(Tray::SyncedToggle(translations.muteDuringPlayback, Globals::gSettings.muteDuringPlayback,
                                                 [this]([[maybe_unused]] bool state) {
                                                     changeSettings(Globals::gSettings);
@@ -947,11 +932,27 @@ namespace Soundux::Objects
     }
     Settings WebView::changeSettings(Settings newSettings)
     {
+#if defined(__linux__)
+        const auto previousOutputs = Globals::gSettings.outputs;
+#endif
         auto rtn = Window::changeSettings(newSettings);
+#if defined(__linux__)
+        if (previousOutputs != rtn.outputs)
+        {
+            Config{Globals::gData, rtn}.save();
+        }
+#endif
         tray->update();
 
         return rtn;
     }
+#if defined(__linux__)
+    void WebView::onOutputsChanged()
+    {
+        if (webviewRunning && webviewLoaded)
+            webview->runCode("if (window.sounduxRefreshOutputs) window.sounduxRefreshOutputs();");
+    }
+#endif
     void WebView::onSettingsChanged()
     {
         updateHotkeyLayoutUi();

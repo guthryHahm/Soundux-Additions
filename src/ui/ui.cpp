@@ -288,9 +288,14 @@ namespace Soundux::Objects
                 {
                     const auto routingStart = std::chrono::steady_clock::now();
                     bool moveSuccess = false;
+                    bool available = false;
                     for (const auto &outputApp : Globals::gSettings.outputs)
                     {
-                        if (Globals::gAudioBackend->inputSoundTo(Globals::gAudioBackend->getRecordingApp(outputApp)))
+                        auto app = Globals::gAudioBackend->getRecordingApp(outputApp);
+                        if (!app)
+                            continue;
+                        available = true;
+                        if (Globals::gAudioBackend->inputSoundTo(app))
                         {
                             moveSuccess = true;
                         }
@@ -306,7 +311,7 @@ namespace Soundux::Objects
                         << std::chrono::duration_cast<std::chrono::microseconds>(routingEnd - routingStart).count()
                         << "us" << std::endl;
 
-                    if (!moveSuccess)
+                    if (available && !moveSuccess)
                     {
                         if (playingSound)
                             stopSound(playingSound->id);
@@ -953,7 +958,8 @@ namespace Soundux::Objects
                 {
                     if (!settings.outputs.empty() && !Globals::gAudio.getPlayingSounds().empty())
                     {
-                        if (!Globals::gAudioBackend->inputSoundTo(Globals::gAudioBackend->getRecordingApp(outputApp)))
+                        auto app = Globals::gAudioBackend->getRecordingApp(outputApp);
+                        if (app && !Globals::gAudioBackend->inputSoundTo(app))
                         {
                             onError(Enums::ErrorCode::FailedToMoveToSink);
                         }
@@ -1065,9 +1071,7 @@ namespace Soundux::Objects
 #if defined(__linux__)
     std::vector<std::shared_ptr<IconRecordingApp>> Window::getOutputs()
     {
-        //* The frontend only uses the stream name and should only show multiple streams that belong to one application
-        //* once. The backend (gPulse.getRecordingStreams()) will work with multiple instances, so we need to filter out
-        //* duplicates here.
+        // Use the same ID as the saved preference, even if a stream changes its display name.
 
         std::vector<std::shared_ptr<IconRecordingApp>> uniqueStreams;
 
@@ -1076,14 +1080,14 @@ namespace Soundux::Objects
             auto streams = Globals::gAudioBackend->getRecordingApps();
             for (auto &stream : streams)
             {
-                if (stream->application.find("soundux") != std::string::npos)
+                if (!stream || stream->application.empty() || stream->application.find("soundux") != std::string::npos)
                 {
                     continue;
                 }
 
                 auto item = std::find_if(std::begin(uniqueStreams), std::end(uniqueStreams),
-                                         [&](const auto &_stream) { return stream->name == _stream->name; });
-                if (stream && item == std::end(uniqueStreams))
+                                         [&](const auto &_stream) { return stream->application == _stream->application; });
+                if (item == std::end(uniqueStreams))
                 {
                     auto iconStream = std::make_shared<IconRecordingApp>(*stream);
                     if (Globals::gIcons)
@@ -1169,7 +1173,8 @@ namespace Soundux::Objects
         {
             for (const auto &outputApp : Globals::gSettings.outputs)
             {
-                if (!Globals::gAudioBackend->inputSoundTo(Globals::gAudioBackend->getRecordingApp(outputApp)))
+                auto app = Globals::gAudioBackend->getRecordingApp(outputApp);
+                if (app && !Globals::gAudioBackend->inputSoundTo(app))
                 {
                     onError(Enums::ErrorCode::FailedToMoveToSink);
                     success = false;

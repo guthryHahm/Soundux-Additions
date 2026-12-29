@@ -25,6 +25,7 @@ namespace Soundux
             virtual ~PlaybackApp() = default;
         };
 
+        struct AudioMixer;
         class AudioBackend
         {
           protected:
@@ -35,6 +36,7 @@ namespace Soundux
             static std::shared_ptr<AudioBackend> createInstance(Enums::BackendType);
 
           public:
+            virtual std::shared_ptr<AudioMixer> privateMixer() const { return {}; }
             virtual void destroy() = 0;
             virtual bool useAsDefault() = 0;
             virtual bool revertDefault() = 0;

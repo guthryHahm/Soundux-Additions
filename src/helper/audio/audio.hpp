@@ -16,6 +16,8 @@ namespace Soundux
 {
     namespace Objects
     {
+        inline constexpr ma_uint32 MixerSampleRate = 48000;
+
         struct AudioDevice
         {
             ma_device_info raw;
@@ -65,6 +67,9 @@ namespace Soundux
         };
         class Audio
         {
+#if defined(__linux__)
+            friend class PrivateSink;
+#endif
             sxl::var_guard<std::map<std::uint32_t, std::shared_ptr<PlayingSound>>, std::recursive_mutex> playingSounds;
             sxl::var_guard<std::map<std::string, std::shared_ptr<AudioMixer>>, std::recursive_mutex> mixers;
             ma_device rollingRecordingDevice{};

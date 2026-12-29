@@ -1,0 +1,2 @@
+#pragma once
+constexpr auto outputScript = R"outputs(@OUTPUT_SCRIPT@)outputs";

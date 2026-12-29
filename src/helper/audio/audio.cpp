@@ -21,7 +21,6 @@ namespace Soundux::Objects
 {
     namespace
     {
-        constexpr ma_uint32 MixerSampleRate = 48000;
         constexpr ma_uint32 RollingRecordingChannels = 2;
         constexpr ma_uint32 RollingRecordingSeconds = 60;
         constexpr ma_uint64 RollingRecordingFrames = MixerSampleRate * RollingRecordingSeconds;
@@ -80,6 +79,13 @@ namespace Soundux::Objects
             }
 #endif
         }
+#if defined(__linux__)
+        if (Globals::gAudioBackend)
+        {
+            if (auto mixer = Globals::gAudioBackend->privateMixer())
+                nullSink = mixer->playbackDevice;
+        }
+#endif
     }
     void Audio::destroy()
     {
@@ -293,6 +299,13 @@ namespace Soundux::Objects
     }
     std::optional<std::shared_ptr<AudioMixer>> Audio::getMixer(const AudioDevice &playbackDevice)
     {
+#if defined(__linux__)
+        if (Globals::gAudioBackend && !playbackDevice.isDefault)
+        {
+            if (auto mixer = Globals::gAudioBackend->privateMixer())
+                return mixer;
+        }
+#endif
         const auto key = playbackDevice.name;
         auto scopedMixers = mixers.scoped();
         auto existing = scopedMixers->find(key);

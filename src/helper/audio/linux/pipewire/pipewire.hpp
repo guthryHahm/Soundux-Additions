@@ -1,6 +1,7 @@
 #if defined(__linux__)
 #include "../backend.hpp"
 #include <map>
+#include <mutex>
 #include <optional>
 #include <var_guard.hpp>
 
@@ -42,7 +43,7 @@ namespace Soundux
         {
             std::uint32_t id;
             std::string name;
-            std::uint32_t pid;
+            std::uint32_t pid = 0;
             std::string rawName;
             bool isMonitor = false;
             std::string applicationBinary;
@@ -62,11 +63,13 @@ namespace Soundux
             ~PipeWireRecordingApp() override = default;
         };
 
+        class PrivateSink;
         class PipeWire : public AudioBackend
         {
             friend class AudioBackend;
 
           private:
+            std::shared_ptr<PrivateSink> hiddenSink;
             pw_core *core;
             pw_main_loop *loop;
             pw_context *context;
@@ -74,8 +77,12 @@ namespace Soundux
             bool versionChecked = false;
             std::string defaultMicrophone;
 
-            spa_hook registryListener;
-            pw_registry_events registryEvents;
+            spa_hook registryListener{};
+            pw_registry_events registryEvents{};
+            std::recursive_mutex loopMutex;
+            unsigned int loopWatch = 0;
+            unsigned int refreshTimer = 0;
+            void scheduleRefresh();
 
           private:
             sxl::var_guard<std::map<std::uint32_t, Node>> nodes;
@@ -104,6 +111,7 @@ namespace Soundux
 
           public:
             PipeWire() = default;
+            std::shared_ptr<AudioMixer> privateMixer() const override;
             void destroy() override;
 
             bool useAsDefault() override;
