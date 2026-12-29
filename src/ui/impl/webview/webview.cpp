@@ -1,6 +1,7 @@
 #include "webview.hpp"
 #if defined(__linux__)
 #include "outputs.hpp"
+#include <glib.h>
 #endif
 #include <core/global/globals.hpp>
 #include <chrono>
@@ -72,6 +73,33 @@ namespace Soundux::Objects
 #if defined(__linux__)
         webview->injectCode(outputScript);
 #endif
+        // The compiled UI disables the button without a destination, and
+        // otherwise shows one generic error for both external tools.
+        webview->injectCode("window.sounduxDownloaderIssue = " +
+                            nlohmann::json(Globals::gYtdl.missingDependencies()).dump() + ";");
+        webview->injectCode(R"js(
+            document.addEventListener("DOMContentLoaded", function() {
+                const update = () => {
+                    const button = document.querySelector("button .mdi-download")?.closest("button");
+                    if (button) {
+                        const hint = button.disabled ? "Select a soundboard tab outside Favorites to download audio."
+                                                     : window.sounduxDownloaderIssue;
+                        button.title = hint;
+                        if (hint) button.setAttribute("aria-description", hint);
+                        else button.removeAttribute("aria-description");
+                    }
+                    if (!window.sounduxDownloaderIssue) return;
+                    const dialog = document.querySelector(".v-dialog .v-card__title .mdi-download");
+                    const alert = dialog?.closest(".v-card")?.querySelector(".v-alert__content");
+                    if (alert && alert.textContent !== window.sounduxDownloaderIssue)
+                        alert.textContent = window.sounduxDownloaderIssue;
+                };
+                update();
+                new MutationObserver(update).observe(document.body, {
+                    childList: true, subtree: true, attributes: true, attributeFilter: ["disabled"]
+                });
+            });
+        )js");
         fetchTranslations();
         webview->injectCode(R"js(
             window.sounduxDiagLog = function(message) {
@@ -716,7 +744,17 @@ namespace Soundux::Objects
                                                 Webview::JavaScriptFunction("window.getTranslation", "tray.exit"))
                                             .get();
 
+#if defined(__linux__)
+                    // The translation worker must not construct GTK widgets.
+                    g_idle_add([](gpointer data) -> gboolean {
+                        auto *view = static_cast<WebView *>(data);
+                        if (view->webviewRunning)
+                            view->setupTray();
+                        return G_SOURCE_REMOVE;
+                    }, this);
+#else
                     setupTray();
+#endif
                 });
 
 #if defined(_WIN32)

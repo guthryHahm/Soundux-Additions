@@ -89,11 +89,13 @@ Please refer to your distro instructions on how to install
 - Libwnck3 (optional, for icon support)
 - Webkit2gtk
 - libappindicator3
-- [youtube-dl](https://youtube-dl.org/) & [ffmpeg](https://www.ffmpeg.org/) (optional, for downloader support)
+- Optional downloader support requires [FFmpeg](https://www.ffmpeg.org/) and [yt-dlp](https://github.com/yt-dlp/yt-dlp) or [youtube-dl](https://youtube-dl.org/). Soundux+ prefers yt-dlp.
 ## <img src="https://www.vectorlogo.zone/logos/microsoft/microsoft-icon.svg" height="20"/> Windows
 - [VB-CABLE](https://vb-audio.com/Cable/) (Our installer automatically installs VB-CABLE)
 - [Webview2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) (Is also shipped with the installer)
-- [youtube-dl](https://youtube-dl.org/) & [ffmpeg](https://www.ffmpeg.org/) (optional, for downloader support)
+- Optional downloader support requires [FFmpeg](https://www.ffmpeg.org/) and [yt-dlp](https://github.com/yt-dlp/yt-dlp) or [youtube-dl](https://youtube-dl.org/). Soundux+ prefers yt-dlp.
+
+To download audio, restart Soundux+ after installing the tools and select a soundboard folder outside Favorites.
 
 # 📥 Installation
 

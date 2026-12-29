@@ -13,6 +13,7 @@
 
 #include <regex>
 #include <string>
+#include <vector>
 
 namespace Soundux
 {
@@ -20,7 +21,8 @@ namespace Soundux
     {
         class YoutubeDl
         {
-            bool isAvailable = false;
+            std::vector<std::string> downloader;
+            std::string unavailableReason;
             static const std::regex urlRegex;
             std::optional<TinyProcessLib::Process> currentDownload;
 
@@ -28,6 +30,7 @@ namespace Soundux
             void setup();
             void killDownload();
             bool available() const;
+            const std::string &missingDependencies() const { return unavailableReason; }
             bool download(const std::string &);
             std::optional<nlohmann::json> getInfo(const std::string &) const;
         };
