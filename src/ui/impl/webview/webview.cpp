@@ -660,6 +660,9 @@ namespace Soundux::Objects
                 Fancy::fancy.logTime().warning() << "Failed to find tab with id " << id << std::endl;
             }
         }));
+        webview->expose(Webview::Function("sounduxSelectTab", [](std::uint32_t index) {
+            Globals::gSettings.selectedTab = index;
+        }));
         webview->expose(Webview::Function("getOutputs", [this]() { return getOutputs(); }));
         webview->expose(Webview::Function("getPlayback", [this]() { return getPlayback(); }));
         webview->expose(

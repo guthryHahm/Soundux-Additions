@@ -44,6 +44,7 @@
         set(getStore) {
             Object.defineProperty(window, 'getStore', { value: getStore, writable: true, configurable: true });
             install(getStore());
+            if (window.sounduxSelectTab) installTabNavigation(getStore());
         }
     });
 })();

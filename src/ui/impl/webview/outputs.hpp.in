@@ -1,2 +1,3 @@
 #pragma once
-constexpr auto outputScript = R"outputs(@OUTPUT_SCRIPT@)outputs";
+constexpr auto outputScript = R"outputs(@TABS_SCRIPT@
+@OUTPUT_SCRIPT@)outputs";
