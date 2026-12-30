@@ -322,7 +322,13 @@ namespace Soundux::Objects
 
         auto config = ma_device_config_init(ma_device_type_playback);
         config.dataCallback = mixer_callback;
+#if defined(__linux__)
+        // Target 5.33 ms at 48 kHz. Let the backend supply its native chunk size.
+        config.periodSizeInFrames = 256;
+        config.noFixedSizedCallback = MA_TRUE;
+#else
         config.periodSizeInMilliseconds = 2;
+#endif
         config.sampleRate = MixerSampleRate;
         config.playback.format = ma_format_f32;
         config.playback.channels = 2;
@@ -624,7 +630,22 @@ namespace Soundux::Objects
                 (static_cast<double>(sound->readFrames) / static_cast<double>(sound->length)) *
                 static_cast<double>(sound->lengthInMs));
 
+#if defined(__linux__)
+            // Keep WebKit serialization off the mixer thread. Finish events use 32-bit IDs.
+            const auto id = sound->id;
+            Globals::gQueue.push_unique((std::uint64_t{1} << 32) | id, [id] {
+                auto sounds = Globals::gAudio.playingSounds.scoped();
+                auto it = sounds->find(id);
+                if (it == sounds->end())
+                    return;
+
+                const PlayingSound snapshot(*it->second);
+                sounds.unlock();
+                Globals::gGui->onSoundProgressed(snapshot);
+            });
+#else
             Globals::gGui->onSoundProgressed(*sound);
+#endif
 
             sound->buffer = 0;
         }
@@ -757,34 +778,8 @@ namespace Soundux::Objects
                     Globals::gAudio.onSoundSeeked(sound.get(), sound->seekTo);
                 }
 
-                const auto callbackStart = std::chrono::steady_clock::now();
-                if (!sound->firstCallbackLogged.exchange(true))
-                {
-                    Helpers::logTiming("Audio mixer first callback for " + sound->sound.path + " after " +
-                                       std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(
-                                                          callbackStart - sound->queuedAt)
-                                                          .count()) +
-                                       "us");
-                }
-
                 ma_uint64 readFrames{};
-                const auto readStart = std::chrono::steady_clock::now();
                 ma_decoder_read_pcm_frames(sound->raw.decoder, readBuffer.data(), frameCount, &readFrames);
-                const auto readEnd = std::chrono::steady_clock::now();
-
-                if (readFrames > 0 && !sound->firstFramesLogged.exchange(true))
-                {
-                    Helpers::logTiming("Audio mixer first frames for " + sound->sound.path + " after " +
-                                       std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(
-                                                          readEnd - sound->queuedAt)
-                                                          .count()) +
-                                       "us; decoder read took " +
-                                       std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(readEnd -
-                                                                                                             readStart)
-                                                          .count()) +
-                                       "us; frameCount=" + std::to_string(frameCount) +
-                                       "; readFrames=" + std::to_string(readFrames));
-                }
 
                 const auto volume =
                     sound->playbackDevice.isDefault
