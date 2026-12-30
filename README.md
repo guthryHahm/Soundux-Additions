@@ -171,7 +171,7 @@ sudo dnf install git webkit2gtk3 cmake llvm clang libXi-devel gtk3-devel webkit2
 ## 👷 Build
 ### Linux per-user installation and updates
 
-Install the Linux build dependencies above, including `rsync` and `pgrep` (from `procps` or `procps-ng`). On Wayland, install XWayland for X11 features. From a fresh clone, run the following as your normal user.
+Install the Linux build dependencies above, including `rsync` and `pgrep` (from `procps` or `procps-ng`). From a fresh clone, run the following as your normal user.
 
 ```sh
 cd Soundux-Additions
@@ -181,6 +181,12 @@ cd Soundux-Additions
 The script fetches the pinned submodules, builds the current checkout, and installs an independent copy in `~/.local/opt/soundux-plus/`. Open **Soundux+** in your applications menu. Its launcher replaces the user-level `io.github.Soundux.desktop` entry and takes precedence over the Flatpak launcher. The Flatpak and your settings remain installed.
 
 For updates, quit Soundux from the tray, update your checkout or edit the source, and run the same script again. It synchronizes the installed `dist/` directory, removing obsolete frontend files. Use `JOBS=2 ./update-local.sh` to reduce the default three parallel build jobs.
+
+### Wayland hotkeys
+
+The launcher prefers native Wayland and falls back to X11. Launch Soundux+ from the applications menu so KDE supplies its desktop application ID. On Wayland, open the Soundux+ tray menu and enable **Settings → Wayland global hotkeys**. Review the shortcuts in your desktop’s permission dialog. A global binding on a single letter, digit or arrow can prevent typing or navigation in other apps. Prefer combinations with modifiers. Disable the toggle to close the session.
+
+The desktop must support the GlobalShortcuts portal. It controls which shortcuts are granted and can change the requested keys. Soundux+ requests each distinct keyboard shortcut once and checks for binding changes every two seconds. Mouse shortcuts, simulated push-to-talk keystrokes and libwnck application icons require X11. Local keyboard capture works without the portal.
 
 ### PipeWire outputs
 

@@ -100,6 +100,10 @@ namespace Soundux::Objects
         // mouse buttons so they'll just be named KEY_1 (1 is the Keycode). Maybe someone will be able to help me but I
         // just can't figure it out
 
+        if (useWayland())
+            return waylandName(key);
+        if (!display)
+            return "KEY_" + std::to_string(key);
         KeySym s = XkbKeycodeToKeysym(display, key, 0, 0);
 
         if (s == NoSymbol)
@@ -119,11 +123,14 @@ namespace Soundux::Objects
     void Hotkeys::stop()
     {
         kill = true;
-        listener.join();
+        if (listener.joinable())
+            listener.join();
     }
 
     void Hotkeys::pressKeys(const std::vector<int> &keys)
     {
+        if (!display)
+            return;
         keysToPress = keys;
         for (const auto &key : keys)
         {
@@ -133,6 +140,8 @@ namespace Soundux::Objects
 
     void Hotkeys::releaseKeys(const std::vector<int> &keys)
     {
+        if (!display)
+            return;
         keysToPress.clear();
         for (const auto &key : keys)
         {

@@ -25,6 +25,14 @@ namespace Soundux
             void listen();
 
           public:
+#if defined(__linux__)
+            bool useWayland() const;
+            void startWayland();
+            void stopWayland();
+            void refreshWayland();
+            std::string waylandName(int) const;
+            void activateShortcut(const std::vector<int> &);
+#endif
             void init();
             void stop();
             void shouldNotify(bool);

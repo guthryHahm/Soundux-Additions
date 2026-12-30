@@ -797,6 +797,14 @@ namespace Soundux::Objects
 
         auto settings = tray->addEntry(Tray::Submenu(translations.settings));
 #if defined(__linux__)
+        if (Globals::gHotKeys.useWayland())
+        {
+            settings->addEntries(Tray::SyncedToggle("Wayland global hotkeys", Globals::gSettings.waylandGlobalHotkeys,
+                [this](bool) {
+                    Globals::gHotKeys.refreshWayland();
+                    onSettingsChanged();
+                }));
+        }
         if (Globals::gSettings.audioBackend == Enums::BackendType::PipeWire)
         {
             settings->addEntries(Tray::SyncedToggle("Hide virtual sink (restart required)", Globals::gSettings.hideVirtualSink,
@@ -820,7 +828,13 @@ namespace Soundux::Objects
     void WebView::mainLoop()
     {
         webviewRunning = true;
+#if defined(__linux__)
+        Globals::gHotKeys.init();
+#endif
         webview->run();
+#if defined(__linux__)
+        Globals::gHotKeys.stopWayland();
+#endif
         webviewRunning = false;
         webviewLoaded = false;
         if (tray)

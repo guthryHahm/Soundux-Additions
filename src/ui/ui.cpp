@@ -16,7 +16,9 @@ namespace Soundux::Objects
     void Window::setup()
     {
         NFD::Init();
+#if !defined(__linux__)
         Globals::gHotKeys.init();
+#endif
         for (auto &tab : Globals::gData.getTabs())
         {
             tab.sounds = getTabContent(tab);

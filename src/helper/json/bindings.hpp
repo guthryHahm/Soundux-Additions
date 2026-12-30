@@ -184,6 +184,7 @@ namespace nlohmann
                 {"allowOverlapping", obj.allowOverlapping},
                 {"muteDuringPlayback", obj.muteDuringPlayback},
                 {"hideVirtualSink", obj.hideVirtualSink},
+                {"waylandGlobalHotkeys", obj.waylandGlobalHotkeys},
                 {"useAsDefaultDevice", obj.useAsDefaultDevice},
                 {"allowMultipleOutputs", obj.allowMultipleOutputs},
             };
@@ -276,6 +277,7 @@ namespace nlohmann
             get_to_safe(j, "tabHotkeysOnly", obj.tabHotkeysOnly);
             get_to_safe(j, "allowOverlapping", obj.allowOverlapping);
             get_to_safe(j, "hideVirtualSink", obj.hideVirtualSink);
+            get_to_safe(j, "waylandGlobalHotkeys", obj.waylandGlobalHotkeys);
             get_to_safe(j, "useAsDefaultDevice", obj.useAsDefaultDevice);
             get_to_safe(j, "muteDuringPlayback", obj.muteDuringPlayback);
             get_to_safe(j, "allowMultipleOutputs", obj.allowMultipleOutputs);

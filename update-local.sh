@@ -54,7 +54,7 @@ Type=Application
 Name=Soundux+
 GenericName=Soundboard
 Comment=Soundux+ soundboard
-Exec=/usr/bin/env GDK_BACKEND=x11,wayland "$install_dir/soundux"
+Exec=/usr/bin/env GDK_BACKEND=wayland,x11 "$install_dir/soundux"
 TryExec=$install_dir/soundux
 Icon=$install_dir/soundux.png
 StartupWMClass=Soundux
