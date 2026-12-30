@@ -46,10 +46,15 @@ namespace Soundux::Objects
     void YoutubeDl::setup()
     {
         downloader = probe("yt-dlp", "--version");
-        if (!downloader.empty())
-            downloader.insert(downloader.end(), {"--compat-options", "youtube-dl"});
-        else
+        if (downloader.empty())
             downloader = probe("youtube-dl", "--version");
+#if defined(__linux__)
+        else if (!probe("node", "--version").empty())
+            downloader.insert(downloader.end(), {"--js-runtimes", "node"});
+#else
+        else
+            downloader.insert(downloader.end(), {"--compat-options", "youtube-dl"});
+#endif
 
         const bool ffmpeg = !probe("ffmpeg", "-version").empty();
         unavailableReason.clear();
