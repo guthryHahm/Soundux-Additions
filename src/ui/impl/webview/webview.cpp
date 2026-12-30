@@ -73,6 +73,42 @@ namespace Soundux::Objects
 #if defined(__linux__)
         webview->injectCode(outputScript);
 #endif
+#if defined(__linux__)
+        if (Globals::gHotKeys.useWayland())
+            webview->injectCode(R"js(
+                window.sounduxMountWaylandHotkeys = function(grid) {
+                    if (grid.querySelector("#soundux-wayland-hotkeys")) return;
+                    const label = document.createElement("label");
+                    label.style.cssText = "display:flex;align-items:center;gap:10px;cursor:pointer";
+                    const toggle = document.createElement("input");
+                    toggle.type = "checkbox";
+                    toggle.id = "soundux-wayland-hotkeys";
+                    toggle.style.cssText = "width:18px;height:18px;accent-color:#52b18c;cursor:pointer";
+                    const text = document.createElement("span");
+                    text.textContent = "Wayland global hotkeys";
+                    const hint = document.createElement("small");
+                    hint.style.display = "block";
+                    hint.textContent = "Use shortcuts in other apps. Single keys may override typing.";
+                    text.appendChild(hint);
+                    label.append(toggle, text);
+                    grid.prepend(label);
+                    toggle.checked = !!window.getStore().state.settings.waylandGlobalHotkeys;
+                    toggle.onchange = async () => {
+                        toggle.disabled = true;
+                        try {
+                            const settings = await window.sounduxSetWaylandHotkeys(toggle.checked);
+                            window.getStore().commit("setSettings", settings);
+                            toggle.checked = settings.waylandGlobalHotkeys;
+                        } catch (error) {
+                            toggle.checked = !toggle.checked;
+                            console.error(error);
+                        } finally {
+                            toggle.disabled = false;
+                        }
+                    };
+                };
+            )js");
+#endif
         // The compiled UI disables the button without a destination, and
         // otherwise shows one generic error for both external tools.
         webview->injectCode("window.sounduxDownloaderIssue = " +
@@ -389,6 +425,7 @@ namespace Soundux::Objects
                 const grid = document.querySelector(".settings-grid");
                 if (!grid) return;
 
+                if (window.sounduxMountWaylandHotkeys) window.sounduxMountWaylandHotkeys(grid);
                 const pitch = window.sounduxRandomPitchState;
                 if (pitch && !grid.querySelector("#soundux-random-pitch-settings")) {
                     window.sounduxUpdateRandomPitchUi(pitch.enabled, pitch.sequence);
@@ -468,6 +505,18 @@ namespace Soundux::Objects
             newSettingsJson.get_to(newSettings);
             return changeSettings(newSettings);
         }));
+#if defined(__linux__)
+        webview->expose(Webview::Function("sounduxSetWaylandHotkeys", [this](bool enabled) {
+            if (Globals::gHotKeys.useWayland())
+            {
+                Globals::gSettings.waylandGlobalHotkeys = enabled;
+                Globals::gHotKeys.refreshWayland();
+                tray->update();
+                Config{Globals::gData, Globals::gSettings}.save();
+            }
+            return Globals::gSettings;
+        }));
+#endif
         webview->expose(Webview::Function("requestHotkey", [](bool state) { Globals::gHotKeys.shouldNotify(state); }));
         webview->expose(Webview::Function("sounduxRequestRandomPitchHotkey", [this](bool state) {
             capturingRandomPitchHotkey = state;
@@ -802,6 +851,7 @@ namespace Soundux::Objects
             settings->addEntries(Tray::SyncedToggle("Wayland global hotkeys", Globals::gSettings.waylandGlobalHotkeys,
                 [this](bool) {
                     Globals::gHotKeys.refreshWayland();
+                    Config{Globals::gData, Globals::gSettings}.save();
                     onSettingsChanged();
                 }));
         }
@@ -920,6 +970,8 @@ namespace Soundux::Objects
                          "store.commit('setSettings'," +
                          settingsJson +
                          ");"
+                         "var wayland = document.getElementById('soundux-wayland-hotkeys');"
+                         "if (wayland) wayland.checked = !!store.state.settings.waylandGlobalHotkeys;"
                          "store.commit('setTabs'," +
                          tabsJson +
                          ");"

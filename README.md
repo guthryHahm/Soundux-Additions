@@ -184,7 +184,7 @@ For updates, quit Soundux from the tray, update your checkout or edit the source
 
 ### Wayland hotkeys
 
-The launcher prefers native Wayland and falls back to X11. Launch Soundux+ from the applications menu so KDE supplies its desktop application ID. On Wayland, open the Soundux+ tray menu and enable **Settings → Wayland global hotkeys**. Review the shortcuts in your desktop’s permission dialog. A global binding on a single letter, digit or arrow can prevent typing or navigation in other apps. Prefer combinations with modifiers. Disable the toggle to close the session.
+The launcher prefers native Wayland and falls back to X11. Launch Soundux+ from the applications menu so KDE supplies its desktop application ID. On Wayland, enable **Settings → Wayland global hotkeys** in the main window or the tray menu. Review the shortcuts in your desktop’s permission dialog. A global binding on a single letter, digit or arrow can prevent typing or navigation in other apps. Prefer combinations with modifiers. Disable the toggle to close the session.
 
 The desktop must support the GlobalShortcuts portal. It controls which shortcuts are granted and can change the requested keys. Soundux+ requests each distinct keyboard shortcut once and checks for binding changes every two seconds. Mouse shortcuts, simulated push-to-talk keystrokes and libwnck application icons require X11. Local keyboard capture works without the portal.
 
