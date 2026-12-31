@@ -206,6 +206,8 @@ Join a voice channel once and select the recording app in Soundux+. The selectio
 
 To keep the virtual device out of desktop playback menus, open **Soundux+ → Settings (gear icon) → Hide virtual sink**, then quit from the tray and reopen Soundux+. This optional PipeWire mode uses an audio filter with linkable ports. It remains visible in graph tools. If the filter cannot start, Soundux+ falls back to the regular virtual sink.
 
+On Linux, assigning a recording hotkey enables a rolling 60-second buffer of the default playback output, including other apps and voice calls. Soundux+ uses the output monitor provided by PulseAudio or PipeWire's PulseAudio server. Press the shortcut to save the available audio as a stereo WAV in **Rec Path**. Choose an existing folder, since an empty or invalid path falls back to the current tab. Clear the recording hotkey to stop buffering. If you change playback devices, restart Soundux+ to select the new monitor.
+
 ### Manual build
 
 Clone the repository

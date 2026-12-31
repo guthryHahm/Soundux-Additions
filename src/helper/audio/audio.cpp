@@ -28,6 +28,37 @@ namespace Soundux::Objects
         // Change this to widen/narrow random pitch. Min is derived as 1 / max.
         constexpr double RandomPitchMaxFactor = 2.0;
 
+#if defined(__linux__)
+        // PipeWire exposes playback monitors through its PulseAudio server.
+        // Never fall back to the default capture source (usually a microphone).
+        std::optional<ma_device_id> playbackMonitor()
+        {
+            constexpr auto backend = ma_backend_pulseaudio;
+            ma_context context{};
+            if (ma_context_init(&backend, 1, nullptr, &context) != MA_SUCCESS)
+                return std::nullopt;
+
+            ma_device_info *outputs{}, *sources{};
+            ma_uint32 outputCount{}, sourceCount{};
+            std::optional<ma_device_id> monitor;
+            if (ma_context_get_devices(&context, &outputs, &outputCount, &sources, &sourceCount) == MA_SUCCESS)
+            {
+                for (ma_uint32 i = 0; i < outputCount; ++i)
+                {
+                    if (!outputs[i].isDefault)
+                        continue;
+                    const auto name = std::string(outputs[i].id.pulse) + ".monitor";
+                    for (ma_uint32 j = 0; j < sourceCount; ++j)
+                        if (sources[j].id.pulse == name)
+                            monitor = sources[j].id;
+                    break;
+                }
+            }
+            ma_context_uninit(&context);
+            return monitor;
+        }
+#endif
+
         std::string createRecordingFilename()
         {
             const auto now = std::chrono::system_clock::now();
@@ -89,14 +120,12 @@ namespace Soundux::Objects
     }
     void Audio::destroy()
     {
-#if defined(_WIN32)
         stopRollingRecording();
         if (rollingRecordingInitialized)
         {
             ma_device_uninit(&rollingRecordingDevice);
             rollingRecordingInitialized = false;
         }
-#endif
         stopAll();
         auto scopedMixers = mixers.scoped();
         for (auto &mixer : *scopedMixers)
@@ -112,7 +141,6 @@ namespace Soundux::Objects
     }
     bool Audio::startRollingRecording()
     {
-#if defined(_WIN32)
         if (rollingRecordingSaving)
         {
             return false;
@@ -126,14 +154,31 @@ namespace Soundux::Objects
                 rollingRecordingFramesWritten = 0;
             }
 
+#if defined(__linux__)
+            auto monitor = playbackMonitor();
+            if (!monitor)
+            {
+                Fancy::fancy.logTime().failure() << "No monitor for the default playback device" << std::endl;
+                return false;
+            }
+            auto config = ma_device_config_init(ma_device_type_capture);
+            config.capture.pDeviceID = &*monitor;
+            config.pulse.pStreamNameCapture = "Soundux+ rolling recorder";
+#else
             auto config = ma_device_config_init(ma_device_type_loopback);
+#endif
             config.dataCallback = rolling_recording_callback;
             config.sampleRate = MixerSampleRate;
             config.capture.format = ma_format_f32;
             config.capture.channels = RollingRecordingChannels;
             config.pUserData = this;
 
+#if defined(__linux__)
+            constexpr auto backend = ma_backend_pulseaudio;
+            const auto initResult = ma_device_init_ex(&backend, 1, nullptr, &config, &rollingRecordingDevice);
+#else
             const auto initResult = ma_device_init(nullptr, &config, &rollingRecordingDevice);
+#endif
             if (initResult != MA_SUCCESS)
             {
                 Fancy::fancy.logTime().failure() << "Failed to initialize rolling recorder: " << initResult
@@ -162,19 +207,23 @@ namespace Soundux::Objects
         rollingRecordingActive = true;
         Helpers::logTiming("ROLLING_RECORDER started");
         return true;
-#else
-        return false;
-#endif
     }
     void Audio::stopRollingRecording()
     {
-#if defined(_WIN32)
         if (rollingRecordingInitialized && rollingRecordingActive)
         {
             ma_device_stop(&rollingRecordingDevice);
             rollingRecordingActive = false;
             Helpers::logTiming("ROLLING_RECORDER stopped");
         }
+#if defined(__linux__)
+        if (rollingRecordingInitialized)
+        {
+            ma_device_uninit(&rollingRecordingDevice);
+            rollingRecordingInitialized = false;
+        }
+        std::lock_guard lock(rollingRecordingMutex);
+        rollingRecordingBuffer.clear();
 #endif
     }
     bool Audio::isRollingRecording() const
@@ -187,14 +236,18 @@ namespace Soundux::Objects
     }
     std::optional<std::string> Audio::saveRollingRecording(const std::filesystem::path &directory)
     {
-#if defined(_WIN32)
         if (rollingRecordingSaving.exchange(true))
         {
             return std::nullopt;
         }
 
+#if defined(_WIN32)
         const bool shouldRestart = rollingRecordingActive || rollingRecordingInitialized;
         stopRollingRecording();
+#else
+        // The callback can continue filling the ring while the snapshot is encoded.
+        constexpr bool shouldRestart = false;
+#endif
 
         std::vector<float> snapshot;
         std::uint64_t framesToWrite = 0;
@@ -215,15 +268,12 @@ namespace Soundux::Objects
             const auto startFrame = rollingRecordingFramesWritten > framesToWrite
                                         ? rollingRecordingWriteFrame
                                         : 0;
-            for (std::uint64_t frame = 0; frame < framesToWrite; ++frame)
-            {
-                const auto sourceFrame = (startFrame + frame) % RollingRecordingFrames;
-                const auto sourceSample = sourceFrame * RollingRecordingChannels;
-                const auto targetSample = frame * RollingRecordingChannels;
-                std::memcpy(snapshot.data() + targetSample,
-                            rollingRecordingBuffer.data() + sourceSample,
-                            RollingRecordingChannels * sizeof(float));
-            }
+            const auto first = std::min<std::uint64_t>(framesToWrite, RollingRecordingFrames - startFrame);
+            std::copy_n(rollingRecordingBuffer.data() + startFrame * RollingRecordingChannels,
+                        first * RollingRecordingChannels, snapshot.data());
+            if (first < framesToWrite)
+                std::copy_n(rollingRecordingBuffer.data(), (framesToWrite - first) * RollingRecordingChannels,
+                            snapshot.data() + first * RollingRecordingChannels);
         }
 
         if (framesToWrite == 0)
@@ -293,9 +343,6 @@ namespace Soundux::Objects
         Helpers::logTiming("ROLLING_RECORDER saved path=" + outputPath.string() +
                            " frames=" + std::to_string(framesWritten));
         return outputPath.string();
-#else
-        return std::nullopt;
-#endif
     }
     std::optional<std::shared_ptr<AudioMixer>> Audio::getMixer(const AudioDevice &playbackDevice)
     {
