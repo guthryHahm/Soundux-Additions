@@ -474,6 +474,7 @@ namespace Soundux::Objects
         pSound->raw.device = &(*mixer)->device;
         pSound->raw.decoder = decoder;
         pSound->raw.mixer = mixer->get();
+        pSound->playbackMixer = *mixer;
         pSound->length = length_in_pcm_frames;
         pSound->sampleRate = MixerSampleRate;
         pSound->pitchFactor = pitchFactor;
@@ -509,6 +510,7 @@ namespace Soundux::Objects
         while (!scoped->empty())
         {
             auto &sound = scoped->begin()->second;
+            sound->releaseEdge();
             if (sound->raw.decoder)
             {
                 ma_decoder_uninit(sound->raw.decoder);
@@ -526,6 +528,7 @@ namespace Soundux::Objects
         if (scoped->find(soundId) != scoped->end())
         {
             auto &sound = scoped->at(soundId);
+            sound->releaseEdge();
             if (sound->raw.decoder)
             {
                 ma_decoder_uninit(sound->raw.decoder);
@@ -551,6 +554,7 @@ namespace Soundux::Objects
 
             if (!sound->paused)
             {
+                sound->releaseEdge();
                 sound->paused = true;
             }
 
@@ -762,6 +766,7 @@ namespace Soundux::Objects
         std::vector<PlayingSound> finishedSounds;
         {
             auto scoped = Globals::gAudio.playingSounds.scoped();
+            mixer->tail.drain(out, frameCount);
             thread_local std::vector<float> readBuffer;
             readBuffer.resize(frameCount * device->playback.channels);
             for (auto &entry : *scoped)
@@ -774,6 +779,7 @@ namespace Soundux::Objects
 
                 if (sound->shouldSeek)
                 {
+                    sound->edge.release(mixer->tail, out, frameCount);
                     ma_decoder_seek_to_pcm_frame(sound->raw.decoder, sound->seekTo);
                     Globals::gAudio.onSoundSeeked(sound.get(), sound->seekTo);
                 }
@@ -789,11 +795,9 @@ namespace Soundux::Objects
                         : static_cast<float>(sound->sound.remoteVolume ? *sound->sound.remoteVolume
                                                                        : Globals::gSettings.remoteVolume) /
                               100.f;
-                const auto samplesRead = readFrames * device->playback.channels;
-                for (std::uint64_t i = 0; i < samplesRead; ++i)
-                {
-                    out[i] += readBuffer[i] * volume;
-                }
+                sound->edge.mix(out, readBuffer.data(), readFrames, volume);
+                if (readFrames < frameCount)
+                    sound->edge.release(mixer->tail, out + 2 * readFrames, frameCount - readFrames);
 
                 if (sound->playbackDevice.isDefault && readFrames > 0)
                 {

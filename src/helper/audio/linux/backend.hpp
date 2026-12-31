@@ -50,6 +50,7 @@ namespace Soundux
             virtual bool passthroughFrom(std::shared_ptr<PlaybackApp>) = 0;
 
             virtual bool stopSoundInput() = 0;
+            virtual bool finishSoundInput() { return stopSoundInput(); }
             virtual bool inputSoundTo(std::shared_ptr<RecordingApp>) = 0;
 
             virtual std::shared_ptr<PlaybackApp> getPlaybackApp(const std::string &) = 0;

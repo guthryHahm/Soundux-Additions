@@ -1,4 +1,5 @@
 #pragma once
+#include "playback_edges.hpp"
 #include <atomic>
 #include <chrono>
 #include <core/objects/objects.hpp>
@@ -27,6 +28,7 @@ namespace Soundux
         struct AudioMixer
         {
             AudioDevice playbackDevice;
+            ReleaseTail tail;
             ma_device device{};
             std::atomic<bool> initialized = false;
             std::atomic<bool> started = false;
@@ -41,6 +43,14 @@ namespace Soundux
                 std::atomic<ma_decoder *> decoder;
                 std::atomic<AudioMixer *> mixer;
             } raw;
+
+            PlaybackEdge edge;
+            std::weak_ptr<AudioMixer> playbackMixer;
+            void releaseEdge()
+            {
+                if (auto owner = playbackMixer.lock())
+                    edge.release(owner->tail);
+            }
 
             std::uint64_t length = 0;
             std::uint64_t lengthInMs = 0;
