@@ -20,45 +20,13 @@ namespace Soundux::Objects
 {
     namespace
     {
-        constexpr auto service = "org.freedesktop.portal.Desktop";
-        constexpr auto desktop = "/org/freedesktop/portal/desktop";
-        constexpr auto shortcuts = "org.freedesktop.portal.GlobalShortcuts";
-        constexpr auto requests = "org.freedesktop.portal.Request";
         using Keys = std::vector<int>;
-        using Bindings = std::map<std::string, std::variant<Keys, unsigned>>;
-
-        // All portal callbacks and GTK key events run on the GTK main context.
         GDBusConnection *bus = nullptr;
-        guint timer = 0, responses = 0, activations = 0;
-        std::string session, pending;
-        Bindings bindings;
-        guint lockSignal = 0;
+        guint timer = 0, lockSignal = 0;
         GtkWindow *mainWindow = nullptr;
-
-        std::string trigger(const Keys &keys)
-        {
-            std::string modifiers, base;
-            for (int code : keys)
-            {
-                auto name = Globals::gHotKeys.waylandName(code);
-                if (name == "Control_L" || name == "Control_R")
-                    modifiers += "CTRL+";
-                else if (name == "Shift_L" || name == "Shift_R")
-                    modifiers += "SHIFT+";
-                else if (name == "Alt_L" || name == "Alt_R")
-                    modifiers += "ALT+";
-                else if (name == "Super_L" || name == "Super_R")
-                    modifiers += "LOGO+";
-                else if (name.empty() || name.rfind("KEY_", 0) == 0 || !base.empty())
-                    return {};
-                else
-                    base = name;
-            }
-            return base.empty() ? "" : modifiers + base;
-        }
+        std::atomic<bool> blocked{false};
 
         // GTK reports the navigation symbol at level zero, even with Num Lock on.
-        // Use the keypad digit for both the local key label and the portal.
         guint keypadSymbol(guint value)
         {
             switch (value)
@@ -78,11 +46,6 @@ namespace Soundux::Objects
             }
         }
 
-        std::string layoutTrigger(unsigned layout)
-        {
-            return "ALT+KP_" + std::to_string(layout);
-        }
-
         void selectLayout(unsigned layout)
         {
             if (Globals::gSettings.hotkeyLayout != layout)
@@ -92,112 +55,6 @@ namespace Soundux::Objects
             }
         }
 
-        void closeHandle(std::string &handle, const char *interface)
-        {
-            if (handle.empty())
-                return;
-            g_dbus_connection_call(bus, service, handle.c_str(), interface, "Close", nullptr, nullptr,
-                                   G_DBUS_CALL_FLAGS_NONE, -1, nullptr, nullptr, nullptr);
-            handle.clear();
-        }
-
-        void closeSession()
-        {
-            closeHandle(pending, requests);
-            closeHandle(session, "org.freedesktop.portal.Session");
-        }
-
-        void request(const char *method, GVariantBuilder &options, GVariantBuilder *entries = nullptr)
-        {
-            // Subscribe before sending. A portal may emit Response before the method reply.
-            static unsigned serial = 0;
-            auto token = "soundux_" + std::to_string(++serial);
-            std::string sender = g_dbus_connection_get_unique_name(bus) + 1;
-            std::replace(sender.begin(), sender.end(), '.', '_');
-            pending = std::string(desktop) + "/request/" + sender + "/" + token;
-            g_variant_builder_add(&options, "{sv}", "handle_token", g_variant_new_string(token.c_str()));
-            if (!entries)
-                g_variant_builder_add(&options, "{sv}", "session_handle_token", g_variant_new_string(token.c_str()));
-            auto *args = entries ? g_variant_new("(oa(sa{sv})sa{sv})", session.c_str(), entries, "", &options)
-                                 : g_variant_new("(a{sv})", &options);
-            g_dbus_connection_call(bus, service, desktop, shortcuts, method, args, G_VARIANT_TYPE("(o)"),
-                G_DBUS_CALL_FLAGS_NONE, -1, nullptr,
-                [](GObject *source, GAsyncResult *result, gpointer) {
-                    GError *error = nullptr;
-                    auto *reply = g_dbus_connection_call_finish(G_DBUS_CONNECTION(source), result, &error);
-                    if (reply)
-                        g_variant_unref(reply);
-                    else
-                    {
-                        g_warning("Wayland global shortcuts: %s", error->message);
-                        g_error_free(error);
-                    }
-                }, nullptr);
-        }
-
-        void response(GDBusConnection *, const gchar *, const gchar *path, const gchar *, const gchar *,
-                      GVariant *parameters, gpointer)
-        {
-            if (pending != path)
-                return;
-            pending.clear();
-            guint status;
-            GVariant *results;
-            g_variant_get(parameters, "(u@a{sv})", &status, &results);
-            if (status != 0)
-            {
-                g_message("Global shortcuts cancelled or denied (%u)", status);
-                closeSession();
-            }
-            else if (session.empty())
-            {
-                const gchar *handle = nullptr;
-                if (g_variant_lookup(results, "session_handle", "&s", &handle) && g_variant_is_object_path(handle))
-                {
-                    session = handle;
-                    GVariantBuilder entries, options;
-                    g_variant_builder_init(&entries, G_VARIANT_TYPE("a(sa{sv})"));
-                    for (const auto &[id, action] : bindings)
-                    {
-                        GVariantBuilder properties;
-                        g_variant_builder_init(&properties, G_VARIANT_TYPE_VARDICT);
-                        const auto *layout = std::get_if<unsigned>(&action);
-                        const auto description = layout ? "Soundux+ switch to layout " + std::to_string(*layout)
-                            : "Soundux+ " + Globals::gHotKeys.getKeySequence(std::get<Keys>(action));
-                        const auto preferred = layout ? layoutTrigger(*layout) : trigger(std::get<Keys>(action));
-                        g_variant_builder_add(&properties, "{sv}", "description", g_variant_new_string(description.c_str()));
-                        g_variant_builder_add(&properties, "{sv}", "preferred_trigger", g_variant_new_string(preferred.c_str()));
-                        g_variant_builder_add(&entries, "(sa{sv})", id.c_str(), &properties);
-                    }
-                    g_variant_builder_init(&options, G_VARIANT_TYPE_VARDICT);
-                    request("BindShortcuts", options, &entries);
-                }
-            }
-            else
-                g_message("Wayland global shortcut request completed");
-            g_variant_unref(results);
-        }
-
-        void activated(GDBusConnection *, const gchar *, const gchar *, const gchar *, const gchar *,
-                       GVariant *parameters, gpointer)
-        {
-            const gchar *handle, *id;
-            g_variant_get_child(parameters, 0, "&o", &handle);
-            g_variant_get_child(parameters, 1, "&s", &id);
-            if (session != handle || !pending.empty())
-                return;
-            auto it = bindings.find(id);
-            if (it == bindings.end())
-                return;
-            if (const auto *layout = std::get_if<unsigned>(&it->second))
-                selectLayout(*layout);
-            else
-                Globals::gHotKeys.activateShortcut(std::get<Keys>(it->second));
-        }
-    }
-
-    namespace
-    {
         using Actions = std::map<Shortcuts::Chord, std::variant<Keys, unsigned>>;
         Actions sharedActions()
         {
@@ -266,19 +123,8 @@ namespace Soundux::Objects
             return true;
         }
 
-        void stopSharing(bool restore = true)
-        {
-            if (watch)
-                g_source_remove(watch);
-            watch = 0;
-            if (channel >= 0)
-                close(channel);
-            channel = -1;
-            actions.clear();
-            ready = false;
-            if (restore)
-                Globals::gHotKeys.refreshWayland();
-        }
+        void requireKeyboard();
+        void showRecovery();
 
         gboolean keyboardReady(gint fd, GIOCondition condition, gpointer)
         {
@@ -287,8 +133,8 @@ namespace Soundux::Objects
                 recv(fd, &event, sizeof(event), MSG_TRUNC) != sizeof(event))
             {
                 sharingError = ready ? "Pass-through stopped. Check the keyboard and desktop session."
-                                     : "Keyboard access cancelled or unavailable. Your desktop shortcuts are unchanged.";
-                stopSharing();
+                                     : "Keyboard access was cancelled or unavailable.";
+                Globals::gHotKeys.stopSharing();
                 return G_SOURCE_REMOVE;
             }
             if (event.generation != generation || event.action > actions.size())
@@ -296,8 +142,9 @@ namespace Soundux::Objects
             if (!event.action)
             {
                 ready = true;
-                closeSession();
-                bindings.clear();
+                blocked = false;
+                if (mainWindow)
+                    gtk_widget_set_sensitive(GTK_WIDGET(mainWindow), TRUE);
             }
             else if (ready && mainWindow && !gtk_window_is_active(mainWindow))
             {
@@ -337,11 +184,33 @@ namespace Soundux::Objects
             g_clear_object(&process);
             if (!launched || !updateActions())
             {
-                stopSharing(false);
+                Globals::gHotKeys.stopSharing(false);
                 return "Could not start the shortcut helper. Check that Polkit is installed.";
             }
             watch = g_unix_fd_add(channel, GIOCondition(G_IO_IN | G_IO_HUP | G_IO_ERR), keyboardReady, nullptr);
             return {};
+        }
+    }
+
+    bool keyboardPlaybackBlocked() { return blocked; }
+    void Hotkeys::stopSharing(bool recover)
+    {
+        if (watch)
+            g_source_remove(watch);
+        watch = 0;
+        if (channel >= 0)
+            close(channel);
+        channel = -1;
+        actions.clear();
+        const bool wasReady = ready;
+        ready = false;
+        if (recover && Globals::gSettings.requireWaylandKeyboard && mainWindow)
+        {
+            blocked = true;
+            gtk_widget_set_sensitive(GTK_WIDGET(mainWindow), FALSE);
+            if (wasReady)
+                Globals::gGui->stopSounds(true);
+            showRecovery();
         }
     }
 
@@ -356,10 +225,10 @@ namespace Soundux::Objects
         sharingError.clear();
         if (sharingWaylandKeys())
         {
-            stopSharing();
+            Globals::gHotKeys.stopSharing();
             return {};
         }
-        if (!bus || !mainWindow)
+        if (!mainWindow)
             return sharingError = "Pass-through requires an active Wayland session.";
 
         static GtkWidget *dialog = nullptr;
@@ -374,7 +243,7 @@ namespace Soundux::Objects
         auto *content = gtk_dialog_get_content_area(GTK_DIALOG(dialog));
         gtk_container_set_border_width(GTK_CONTAINER(content), 16);
         auto *description = gtk_label_new("Authorize one keyboard for this session. Only matched shortcuts are sent to Soundux+.\n"
-            "Keyboard access is sensitive. Only use a keyboard you trust. This replaces KDE shortcuts\n"
+            "Keyboard access is sensitive. Only use a keyboard you trust. Access lasts\n"
             "until you turn it off, lock the screen or quit Soundux+.");
         gtk_container_add(GTK_CONTAINER(content), description);
         auto *devices = GTK_COMBO_BOX_TEXT(gtk_combo_box_text_new());
@@ -415,12 +284,14 @@ namespace Soundux::Objects
         // can re-enter the webview bridge while it holds its functions mutex.
         g_object_add_weak_pointer(G_OBJECT(dialog), reinterpret_cast<gpointer *>(&dialog));
         g_signal_connect(dialog, "response", G_CALLBACK(+[](GtkDialog *chooser, gint response, gpointer data) {
-            if (response == GTK_RESPONSE_ACCEPT && bus && channel < 0)
+            if (response == GTK_RESPONSE_ACCEPT && mainWindow && channel < 0)
             {
                 const auto *path = gtk_combo_box_get_active_id(GTK_COMBO_BOX(data));
                 sharingError = path ? startSharing(path) : "No keyboard found.";
             }
             gtk_widget_destroy(GTK_WIDGET(chooser));
+            if (blocked && channel < 0 && mainWindow)
+                showRecovery();
         }), devices);
         gtk_widget_show_all(dialog);
         return {};
@@ -450,64 +321,48 @@ namespace Soundux::Objects
         pressedKeys = std::move(local);
     }
 
-    void Hotkeys::refreshWayland()
+    namespace
     {
-        if (!bus)
-            return;
-        if (sharingWaylandKeys())
+        void showRecovery()
         {
-            if (!updateActions())
-            {
-                sharingError = "Could not update keyboard shortcuts.";
-                stopSharing(false);
-            }
-            if (ready)
+            if (!mainWindow || !blocked)
                 return;
-        }
-        Bindings next;
-        if (Globals::gSettings.waylandGlobalHotkeys)
-        {
-            std::set<std::string> requested;
-            for (unsigned layout = 0; layout < HotkeyLayoutCount; ++layout)
-            {
-                requested.emplace(layoutTrigger(layout));
-                next.emplace("layout_" + std::to_string(layout), layout);
-            }
-            auto add = [&](const Keys &keys) {
-                if (keys.empty())
+            auto *dialog = gtk_message_dialog_new(mainWindow,
+                GtkDialogFlags(GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT),
+                GTK_MESSAGE_WARNING, GTK_BUTTONS_NONE, "Pass-through is required for playback");
+            gtk_message_dialog_format_secondary_text(GTK_MESSAGE_DIALOG(dialog), "%s",
+                sharingError.empty() ? "Authorize your keyboard to resume Soundux+." : sharingError.c_str());
+            gtk_dialog_add_buttons(GTK_DIALOG(dialog), "Quit", GTK_RESPONSE_CLOSE, "Choose keyboard…",
+                                   GTK_RESPONSE_APPLY, "Retry", GTK_RESPONSE_ACCEPT, nullptr);
+            g_signal_connect(dialog, "response", G_CALLBACK(+[](GtkDialog *widget, gint response, gpointer) {
+                gtk_widget_destroy(GTK_WIDGET(widget));
+                if (!mainWindow)
                     return;
-                auto preferred = trigger(keys);
-                if (preferred.empty() || !requested.insert(preferred).second)
-                    return;
-                // A new ID prevents KDE restoring the old navigation-key assignment.
-                std::string id = preferred.find("KP_") == std::string::npos ? "key" : "keypad";
-                for (int key : keys)
-                    id += "_" + std::to_string(key);
-                next.emplace(id, keys);
-            };
-            add(Globals::gSettings.stopHotkey);
-            add(Globals::gSettings.randomPitchHotkey);
-            add(Globals::gSettings.rollingRecordingHotkey);
-            auto sounds = Globals::gSounds.scoped();
-            for (const auto &entry : *sounds)
-            {
-                const auto &sound = entry.second.get();
-                if (sound.hotkeyLayouts.empty())
-                    add(sound.hotkeys);
-                for (const auto &keys : sound.hotkeyLayouts)
-                    add(keys);
-            }
+                if (response == GTK_RESPONSE_ACCEPT)
+                    requireKeyboard();
+                else if (response == GTK_RESPONSE_APPLY)
+                    configureWaylandSharing();
+                else
+                    gtk_widget_destroy(GTK_WIDGET(mainWindow));
+            }), nullptr);
+            gtk_widget_show_all(dialog);
         }
-        if (next == bindings)
-            return;
-        // BindShortcuts can only be called once per portal session.
-        closeSession();
-        bindings = std::move(next);
-        if (!bindings.empty())
+
+        void requireKeyboard()
         {
-            GVariantBuilder options;
-            g_variant_builder_init(&options, G_VARIANT_TYPE_VARDICT);
-            request("CreateSession", options);
+            blocked = true;
+            gtk_widget_set_sensitive(GTK_WIDGET(mainWindow), FALSE);
+            std::string previous;
+            std::ifstream preference(keyboardPreference());
+            std::getline(preference, previous);
+            if (previous.empty() || access(previous.c_str(), F_OK))
+            {
+                configureWaylandSharing();
+                return;
+            }
+            sharingError = startSharing(previous.c_str());
+            if (!sharingError.empty())
+                showRecovery();
         }
     }
 
@@ -546,39 +401,40 @@ namespace Soundux::Objects
         }
         g_list_free(windows);
         bus = g_bus_get_sync(G_BUS_TYPE_SESSION, nullptr, nullptr);
-        if (!bus)
-            return;
-        lockSignal = g_dbus_connection_signal_subscribe(bus, "org.freedesktop.ScreenSaver",
+        if (bus)
+            lockSignal = g_dbus_connection_signal_subscribe(bus, "org.freedesktop.ScreenSaver",
             "org.freedesktop.ScreenSaver", "ActiveChanged", nullptr, nullptr, G_DBUS_SIGNAL_FLAGS_NONE,
             [](GDBusConnection *, const gchar *, const gchar *, const gchar *, const gchar *, GVariant *args, gpointer) {
                 gboolean locked;
                 g_variant_get(args, "(b)", &locked);
                 if (locked && sharingWaylandKeys())
-                    stopSharing();
+                {
+                    sharingError = "Pass-through ended when the screen locked.";
+                    Globals::gHotKeys.stopSharing();
+                }
             }, nullptr, nullptr);
-        responses = g_dbus_connection_signal_subscribe(bus, service, requests, "Response", nullptr, nullptr,
-                                                      G_DBUS_SIGNAL_FLAGS_NONE, response, nullptr, nullptr);
-        activations = g_dbus_connection_signal_subscribe(bus, service, shortcuts, "Activated", desktop, nullptr,
-                                                        G_DBUS_SIGNAL_FLAGS_NONE, activated, nullptr, nullptr);
-        refreshWayland();
         timer = g_timeout_add_seconds(2, [](gpointer) -> gboolean {
-            Globals::gHotKeys.refreshWayland();
+            if (sharingWaylandKeys() && !updateActions())
+            {
+                sharingError = "Could not update keyboard shortcuts.";
+                Globals::gHotKeys.stopSharing();
+            }
             return G_SOURCE_CONTINUE;
         }, nullptr);
+        if (mainWindow && Globals::gSettings.requireWaylandKeyboard)
+            requireKeyboard();
     }
 
     void Hotkeys::stopWayland()
     {
-        if (!bus)
-            return;
         stopSharing(false);
-        g_dbus_connection_signal_unsubscribe(bus, lockSignal);
-        g_source_remove(timer);
-        closeSession();
-        bindings.clear();
-        g_dbus_connection_signal_unsubscribe(bus, responses);
-        g_dbus_connection_signal_unsubscribe(bus, activations);
-        g_clear_object(&bus);
+        if (timer)
+            g_source_remove(timer);
+        if (bus)
+        {
+            g_dbus_connection_signal_unsubscribe(bus, lockSignal);
+            g_clear_object(&bus);
+        }
     }
 }
 #endif

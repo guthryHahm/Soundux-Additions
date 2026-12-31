@@ -184,13 +184,11 @@ For updates, quit Soundux from the tray, update your checkout or edit the source
 
 ### Wayland hotkeys
 
-The launcher prefers native Wayland and falls back to X11. Launch Soundux+ from the applications menu so KDE supplies its desktop application ID. On Wayland, enable **Settings → Wayland global hotkeys** in the main window or the tray menu. Review the shortcuts in your desktop’s permission dialog. A global binding on a single letter, digit or arrow can prevent typing or navigation in other apps. Prefer combinations with modifiers. Disable the toggle to close the session.
+The launcher prefers native Wayland and falls back to X11. On Wayland, Soundux+ uses GTK when focused and keyboard pass-through for background shortcuts. It does not reserve desktop shortcuts. The selected keyboard sends normal input to the focused app. Use **Alt + Numpad 0–9** for layouts.
 
-The desktop must support the GlobalShortcuts portal. It controls which shortcuts are granted and can change the requested keys. Use **Alt + Numpad 0–9** to switch layouts. These combinations are reserved for switching. Soundux+ requests each distinct keyboard shortcut across all ten layouts once, so switching layouts does not reopen the permission dialog. KDE can reserve keys even on inactive layouts. Soundux+ checks every two seconds and requests a new session when the set of shortcuts changes. Mouse shortcuts, simulated push-to-talk keystrokes and libwnck application icons require X11. Local keyboard capture works without the portal.
+In **Settings**, select **Pass keys through…**, choose a keyboard and authorize access. Some laptops expose several interfaces. Soundux+ remembers the one that produces a background shortcut. Turn on **Require pass-through at startup** to automatically request that keyboard at launch. Playback stays blocked until authorization succeeds. If access ends, Soundux+ stops playback and offers **Retry**, **Choose keyboard…**, and **Quit**. To switch back to manual activation, uncheck the startup option and choose **Stop key pass-through**.
 
-#### Optional keyboard pass-through
-
-On Wayland, select **Pass keys through…** in Settings. This mode works independently of the global hotkeys checkbox and reads the bindings in Soundux, including those KDE did not assign. Choose the keyboard by its device name and confirm. Some laptops expose several keyboard interfaces. Soundux+ remembers the device after the first matched background shortcut. Authorization still expires at the end of the session. This closes Soundux’s portal session while enabled. The selected keyboard still sends its normal input to the focused program. Other applications or desktop shortcuts can still consume keys. Soundux uses GTK when focused.
+To avoid authenticating every time you open the window, keep Soundux+ running in the tray. Mouse shortcuts, simulated push-to-talk keystrokes and libwnck application icons require X11.
 
 The optional helper needs Polkit (including `pkexec`) and systemd-logind. On Ubuntu install `libsystemd-dev` before building. Install the helper once after building, and repeat when the helper changes.
 
@@ -200,7 +198,7 @@ sudo install -D -o root -g root -m 0755 build/phase1/soundux-shortcuts /usr/loca
 
 Polkit asks for authorization each time you start pass-through. The helper opens the selected keyboard read-only, drops privileges, filters the configured keys, and reports matched shortcut IDs over a private socket. It does not change device permissions. Shortcut changes are picked up within two seconds without another prompt. The helper supports up to 2,048 physical keyboard chords of up to 16 keys each. Any configured typing key can trigger a sound even in a password field. Turn sharing off before entering sensitive text.
 
-Choose **Stop key pass-through** to restore the previous portal mode. The helper exits on disconnect, screen lock, session deactivation, or app exit. Cancelling authorization leaves the existing shortcuts unchanged. Never launch Soundux as root.
+The helper exits on disconnect, screen lock, session deactivation, or app exit. In manual mode you can still use the soundboard when focused after access ends. Never launch Soundux as root.
 
 ### PipeWire outputs
 

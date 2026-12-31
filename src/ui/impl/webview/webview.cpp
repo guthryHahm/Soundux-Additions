@@ -78,18 +78,18 @@ namespace Soundux::Objects
         if (Globals::gHotKeys.useWayland())
             webview->injectCode(R"js(
                 window.sounduxMountWaylandHotkeys = function(grid) {
-                    if (grid.querySelector("#soundux-wayland-hotkeys")) return;
+                    if (grid.querySelector("#soundux-require-keyboard")) return;
                     const label = document.createElement("label");
                     label.style.cssText = "display:flex;align-items:center;gap:10px;cursor:pointer";
                     const toggle = document.createElement("input");
                     toggle.type = "checkbox";
-                    toggle.id = "soundux-wayland-hotkeys";
+                    toggle.id = "soundux-require-keyboard";
                     toggle.style.cssText = "width:18px;height:18px;accent-color:#52b18c;cursor:pointer";
                     const text = document.createElement("span");
-                    text.textContent = "Wayland global hotkeys";
+                    text.textContent = "Require pass-through at startup";
                     const hint = document.createElement("small");
                     hint.style.display = "block";
-                    hint.textContent = "Use shortcuts in other apps. Single keys may override typing.";
+                    hint.textContent = "Ask for keyboard access before enabling playback.";
                     text.appendChild(hint);
                     label.append(toggle, text);
                     const panel = document.createElement("div");
@@ -104,9 +104,9 @@ namespace Soundux::Objects
                         if (error.textContent !== (active ? "" : message)) error.textContent = active ? "" : message;
                         const title = active ? "Stop key pass-through" : "Pass keys through…";
                         if (share.textContent !== title) share.textContent = title;
-                        toggle.disabled = active;
+                        share.hidden = toggle.checked && active;
                         const note = active ? (message || "Pass-through is active. Keys also reach your focused app.")
-                            : "Desktop shortcuts may override typing. Pass-through works separately.";
+                            : "Ask for keyboard access before enabling playback.";
                         if (hint.textContent !== note) hint.textContent = note;
                     };
                     share.onclick = async () => {
@@ -125,13 +125,13 @@ namespace Soundux::Objects
                         if (!panel.isConnected) clearInterval(status);
                         else if (!share.disabled && panel.offsetWidth) update();
                     }, 2000);
-                    toggle.checked = !!window.getStore().state.settings.waylandGlobalHotkeys;
+                    toggle.checked = !!window.getStore().state.settings.requireWaylandKeyboard;
                     toggle.onchange = async () => {
                         toggle.disabled = true;
                         try {
-                            const settings = await window.sounduxSetWaylandHotkeys(toggle.checked);
+                            const settings = await window.sounduxRequireKeyboard(toggle.checked);
                             window.getStore().commit("setSettings", settings);
-                            toggle.checked = settings.waylandGlobalHotkeys;
+                            toggle.checked = settings.requireWaylandKeyboard;
                         } catch (error) {
                             toggle.checked = !toggle.checked;
                             console.error(error);
@@ -545,12 +545,10 @@ namespace Soundux::Objects
             return nlohmann::json{{"active", sharingWaylandKeys()}, {"message", waylandSharingStatus()}};
         }));
         webview->expose(Webview::Function("sounduxConfigureWaylandSharing", [] { return configureWaylandSharing(); }));
-        webview->expose(Webview::Function("sounduxSetWaylandHotkeys", [this](bool enabled) {
+        webview->expose(Webview::Function("sounduxRequireKeyboard", [this](bool enabled) {
             if (Globals::gHotKeys.useWayland())
             {
-                Globals::gSettings.waylandGlobalHotkeys = enabled;
-                Globals::gHotKeys.refreshWayland();
-                tray->update();
+                Globals::gSettings.requireWaylandKeyboard = enabled;
                 Config{Globals::gData, Globals::gSettings}.save();
             }
             return Globals::gSettings;
@@ -885,15 +883,6 @@ namespace Soundux::Objects
 
         auto settings = tray->addEntry(Tray::Submenu(translations.settings));
 #if defined(__linux__)
-        if (Globals::gHotKeys.useWayland())
-        {
-            settings->addEntries(Tray::SyncedToggle("Wayland global hotkeys", Globals::gSettings.waylandGlobalHotkeys,
-                [this](bool) {
-                    Globals::gHotKeys.refreshWayland();
-                    Config{Globals::gData, Globals::gSettings}.save();
-                    onSettingsChanged();
-                }));
-        }
         if (Globals::gSettings.audioBackend == Enums::BackendType::PipeWire)
         {
             settings->addEntries(Tray::SyncedToggle("Hide virtual sink (restart required)", Globals::gSettings.hideVirtualSink,
@@ -1009,8 +998,6 @@ namespace Soundux::Objects
                          "store.commit('setSettings'," +
                          settingsJson +
                          ");"
-                         "var wayland = document.getElementById('soundux-wayland-hotkeys');"
-                         "if (wayland) wayland.checked = !!store.state.settings.waylandGlobalHotkeys;"
                          "store.commit('setTabs'," +
                          tabsJson +
                          ");"

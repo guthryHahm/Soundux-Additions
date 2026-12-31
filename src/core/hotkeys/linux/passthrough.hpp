@@ -4,6 +4,7 @@
 namespace Soundux::Objects
 {
     bool sharingWaylandKeys();
+    bool keyboardPlaybackBlocked();
     std::string waylandSharingStatus();
     std::string configureWaylandSharing();
 }

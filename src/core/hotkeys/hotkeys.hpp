@@ -29,7 +29,7 @@ namespace Soundux
             bool useWayland() const;
             void startWayland();
             void stopWayland();
-            void refreshWayland();
+            void stopSharing(bool recover = true);
             std::string waylandName(int) const;
             void activateShortcut(const std::vector<int> &);
 #endif

@@ -32,7 +32,7 @@ namespace Soundux
 
             bool allowMultipleOutputs = false;
             bool hideVirtualSink = false;
-            bool waylandGlobalHotkeys = false;
+            bool requireWaylandKeyboard = false;
             bool useAsDefaultDevice = false;
             bool muteDuringPlayback = false;
             bool allowOverlapping = true;

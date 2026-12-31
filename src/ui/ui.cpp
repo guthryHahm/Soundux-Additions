@@ -1,4 +1,7 @@
 #include "ui.hpp"
+#if defined(__linux__)
+#include <core/hotkeys/linux/passthrough.hpp>
+#endif
 #include <core/global/globals.hpp>
 #include <chrono>
 #include <cstdint>
@@ -210,6 +213,8 @@ namespace Soundux::Objects
 #if defined(__linux__)
     std::optional<PlayingSound> Window::playSound(const std::uint32_t &id)
     {
+        if (keyboardPlaybackBlocked())
+            return std::nullopt;
         const auto playSoundStart = std::chrono::steady_clock::now();
         const auto lookupStart = std::chrono::steady_clock::now();
         auto sound = Globals::gData.getSound(id);
