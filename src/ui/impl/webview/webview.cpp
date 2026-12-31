@@ -623,6 +623,9 @@ namespace Soundux::Objects
         webview->expose(Webview::Function("sounduxClearRollingRecordingHotkey", [this]() {
             capturingRollingRecordingHotkey = false;
             Globals::gSettings.rollingRecordingHotkey.clear();
+#if defined(__linux__)
+            Globals::gAudio.stopRollingRecording();
+#endif
             Globals::gHotKeys.shouldNotify(false);
             onSettingsChanged();
             return Globals::gSettings;
@@ -886,7 +889,13 @@ namespace Soundux::Objects
 #endif
                 });
 
-#if defined(_WIN32)
+#if defined(__linux__)
+                if (!Globals::gSettings.rollingRecordingHotkey.empty())
+                {
+                    Globals::gAudio.startRollingRecording();
+                    updateHotkeyLayoutUi();
+                }
+#elif defined(_WIN32)
                 std::thread([this] {
                     std::this_thread::sleep_for(std::chrono::milliseconds(1200));
                     if (webviewLoaded)
@@ -973,6 +982,10 @@ namespace Soundux::Objects
         if (capturingRollingRecordingHotkey.exchange(false))
         {
             Globals::gSettings.rollingRecordingHotkey = keys;
+#if defined(__linux__)
+            if (!keys.empty())
+                Globals::gAudio.startRollingRecording();
+#endif
             Globals::gHotKeys.shouldNotify(false);
             updateHotkeyLayoutUi();
             return;
