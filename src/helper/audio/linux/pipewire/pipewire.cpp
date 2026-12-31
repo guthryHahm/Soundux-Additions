@@ -6,6 +6,7 @@
 #include <glib-unix.h>
 #include <fancy.hpp>
 #include <algorithm>
+#include <utility>
 #include <memory>
 #include <nlohmann/json.hpp>
 #include <optional>
@@ -294,6 +295,20 @@ namespace Soundux::Objects
         auto *thiz = reinterpret_cast<PipeWire *>(data);
         if (thiz)
         {
+            // A recording stream can disappear between clips. Forget retired
+            // links before PipeWire reuses their IDs for unrelated objects.
+            for (auto it = thiz->soundInputLinks.begin(); it != thiz->soundInputLinks.end(); ++it)
+            {
+                auto &links = it->second;
+                const auto link = std::find(links.begin(), links.end(), id);
+                if (link == links.end())
+                    continue;
+                links.erase(link);
+                if (links.empty())
+                    thiz->soundInputLinks.erase(it);
+                return;
+            }
+
             auto scopedNodes = thiz->nodes.scoped();
             if (scopedNodes->find(id) != scopedNodes->end())
             {
@@ -334,7 +349,8 @@ namespace Soundux::Objects
                 backend->refreshTimer = 0;
             }
             // A preferred target may appear while a clip or passthrough is already active.
-            if (!Globals::gAudio.getPlayingSounds().empty() || !backend->currentlyPassedThrough().empty())
+            if ((backend->hiddenSink && !Globals::gSettings.useAsDefaultDevice) ||
+                !Globals::gAudio.getPlayingSounds().empty() || !backend->currentlyPassedThrough().empty())
             {
                 for (const auto &id : Globals::gSettings.outputs)
                 {
@@ -423,6 +439,8 @@ namespace Soundux::Objects
             pw_loop_leave(loop);
             return G_SOURCE_CONTINUE;
         }, this);
+        if (hiddenSink)
+            scheduleRefresh();
         return true;
     }
 
@@ -433,6 +451,8 @@ namespace Soundux::Objects
 
     void PipeWire::destroy()
     {
+        cancelDisconnect();
+        stopSoundInput();
         hiddenSink.reset();
         if (loopWatch)
             g_source_remove(loopWatch);
@@ -703,8 +723,10 @@ namespace Soundux::Objects
             Fancy::fancy.logTime().warning() << "Invalid app" << std::endl;
             return false;
         }
+        std::lock_guard lock(loopMutex);
         if (soundInputLinks.count(app->application))
         {
+            cancelDisconnect();
             return true;
         }
 
@@ -756,24 +778,60 @@ namespace Soundux::Objects
             }
         }
 
-        if (!success)
+        if (success)
+            cancelDisconnect();
+        else
         {
+            soundInputLinks.erase(app->application);
             Fancy::fancy.logTime().warning() << "Could not find ports for app " << app->application << std::endl;
         }
-
         return success;
+    }
+
+    void PipeWire::cancelDisconnect()
+    {
+        if (disconnectTimer)
+        {
+            g_source_remove(disconnectTimer);
+            disconnectTimer = 0;
+        }
+    }
+
+    bool PipeWire::finishSoundInput()
+    {
+        std::lock_guard lock(loopMutex);
+        // A private filter emits silence while idle. Keep the graph stable
+        // between clips, but still disconnect a shared sink after playback.
+        if (hiddenSink || disconnectTimer || soundInputLinks.empty())
+            return true;
+
+        // Keep the route until the last mixer and PipeWire buffers have played.
+        disconnectTimer = g_timeout_add(100, [](gpointer data) -> gboolean {
+            auto *backend = static_cast<PipeWire *>(data);
+            std::lock_guard guard(backend->loopMutex);
+            if (backend->disconnectTimer == g_source_get_id(g_main_current_source()))
+            {
+                backend->disconnectTimer = 0;
+                backend->stopSoundInput();
+            }
+            return G_SOURCE_REMOVE;
+        }, this);
+        return disconnectTimer != 0;
     }
 
     bool PipeWire::stopSoundInput()
     {
-        for (const auto &[appBinary, links] : soundInputLinks)
+        std::lock_guard lock(loopMutex);
+        cancelDisconnect();
+        // deleteLink pumps registry callbacks, including onGlobalRemoved.
+        auto detached = std::exchange(soundInputLinks, {});
+        for (const auto &[appBinary, links] : detached)
         {
             for (const auto &id : links)
             {
                 deleteLink(id);
             }
         }
-        soundInputLinks.clear();
 
         return true;
     }
@@ -844,6 +902,7 @@ namespace Soundux::Objects
 
     std::set<std::string> PipeWire::currentlyInputApps()
     {
+        std::lock_guard lock(loopMutex);
         std::set<std::string> rtn;
         for (const auto &[app, links] : soundInputLinks)
         {

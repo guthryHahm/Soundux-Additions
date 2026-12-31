@@ -39,6 +39,10 @@ namespace Soundux
 
         void Hotkeys::init()
         {
+#if defined(__linux__)
+            if (useWayland())
+                return startWayland();
+#endif
             listener = std::thread([this] { listen(); });
         }
         void Hotkeys::shouldNotify(bool status)

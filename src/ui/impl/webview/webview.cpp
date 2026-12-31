@@ -1,6 +1,7 @@
 #include "webview.hpp"
 #if defined(__linux__)
 #include "outputs.hpp"
+#include <core/hotkeys/linux/passthrough.hpp>
 #include <glib.h>
 #endif
 #include <core/global/globals.hpp>
@@ -72,6 +73,106 @@ namespace Soundux::Objects
         exposeFunctions();
 #if defined(__linux__)
         webview->injectCode(outputScript);
+        webview->injectCode(R"js(
+            window.sounduxMountSinkSetting = function(grid) {
+                if (grid.querySelector("#soundux-hide-sink")) return;
+                const store = window.getStore();
+                const label = document.createElement("label");
+                label.style.cssText = "display:flex;align-items:center;gap:10px;cursor:pointer";
+                label.innerHTML = '<input id="soundux-hide-sink" type="checkbox" style="width:18px;height:18px;accent-color:#52b18c">' +
+                    '<span>Hide virtual sink<small style="display:block">Keep PipeWire connected between sounds. Restart Soundux+ to apply.</small></span>';
+                const toggle = label.firstChild;
+                const sync = settings => {
+                    label.style.display = settings.audioBackend === 1 ? "flex" : "none";
+                    toggle.checked = !!settings.hideVirtualSink;
+                };
+                sync(store.state.settings);
+                const unsubscribe = store.subscribe((mutation, state) => {
+                    if (!label.isConnected) unsubscribe();
+                    else if (!toggle.disabled) sync(state.settings);
+                });
+                toggle.onchange = async () => {
+                    toggle.disabled = true;
+                    try {
+                        store.commit("setSettings", await window.sounduxHideSink(toggle.checked));
+                    } finally {
+                        toggle.disabled = false;
+                        sync(store.state.settings);
+                    }
+                };
+                grid.prepend(label);
+            };
+        )js");
+#endif
+#if defined(__linux__)
+        if (Globals::gHotKeys.useWayland())
+            webview->injectCode(R"js(
+                window.sounduxMountWaylandHotkeys = function(grid) {
+                    if (grid.querySelector("#soundux-require-keyboard")) return;
+                    const label = document.createElement("label");
+                    label.style.cssText = "display:flex;align-items:center;gap:10px;cursor:pointer";
+                    const toggle = document.createElement("input");
+                    toggle.type = "checkbox";
+                    toggle.id = "soundux-require-keyboard";
+                    toggle.style.cssText = "width:18px;height:18px;accent-color:#52b18c;cursor:pointer";
+                    const text = document.createElement("span");
+                    text.textContent = "Require pass-through at startup";
+                    const hint = document.createElement("small");
+                    hint.style.display = "block";
+                    hint.textContent = "Ask for keyboard access before enabling playback.";
+                    text.appendChild(hint);
+                    label.append(toggle, text);
+                    const panel = document.createElement("div");
+                    const share = document.createElement("button");
+                    share.id = "soundux-key-passthrough";
+                    share.type = "button";
+                    share.style.cssText = "border:1px solid currentColor;border-radius:4px;padding:4px 10px;margin-top:8px";
+                    const error = document.createElement("small");
+                    error.style.display = "block";
+                    const update = async () => {
+                        const { active, message } = await window.sounduxSharingWaylandKeys();
+                        if (error.textContent !== (active ? "" : message)) error.textContent = active ? "" : message;
+                        const title = active ? "Stop key pass-through" : "Pass keys through…";
+                        if (share.textContent !== title) share.textContent = title;
+                        share.hidden = toggle.checked && active;
+                        const note = active ? (message || "Pass-through is active. Keys also reach your focused app.")
+                            : "Ask for keyboard access before enabling playback.";
+                        if (hint.textContent !== note) hint.textContent = note;
+                    };
+                    share.onclick = async () => {
+                        share.disabled = true;
+                        try {
+                            error.textContent = await window.sounduxConfigureWaylandSharing();
+                            await update();
+                        } finally {
+                            share.disabled = false;
+                        }
+                    };
+                    panel.append(label, share, error);
+                    grid.prepend(panel);
+                    update();
+                    const status = setInterval(() => {
+                        if (!panel.isConnected) clearInterval(status);
+                        else if (!share.disabled && panel.offsetWidth) update();
+                    }, 2000);
+                    toggle.checked = !!window.getStore().state.settings.requireWaylandKeyboard;
+                    toggle.onchange = async () => {
+                        toggle.disabled = true;
+                        try {
+                            const settings = await window.sounduxRequireKeyboard(toggle.checked);
+                            window.getStore().commit("setSettings", settings);
+                            toggle.checked = settings.requireWaylandKeyboard;
+                        } catch (error) {
+                            toggle.checked = !toggle.checked;
+                            console.error(error);
+                        } finally {
+                            toggle.disabled = false;
+                            error.textContent = "";
+                            update();
+                        }
+                    };
+                };
+            )js");
 #endif
         // The compiled UI disables the button without a destination, and
         // otherwise shows one generic error for both external tools.
@@ -389,6 +490,8 @@ namespace Soundux::Objects
                 const grid = document.querySelector(".settings-grid");
                 if (!grid) return;
 
+                if (window.sounduxMountSinkSetting) window.sounduxMountSinkSetting(grid);
+                if (window.sounduxMountWaylandHotkeys) window.sounduxMountWaylandHotkeys(grid);
                 const pitch = window.sounduxRandomPitchState;
                 if (pitch && !grid.querySelector("#soundux-random-pitch-settings")) {
                     window.sounduxUpdateRandomPitchUi(pitch.enabled, pitch.sequence);
@@ -468,6 +571,29 @@ namespace Soundux::Objects
             newSettingsJson.get_to(newSettings);
             return changeSettings(newSettings);
         }));
+#if defined(__linux__)
+        webview->expose(Webview::Function("sounduxHideSink", [this](bool enabled) {
+            if (Globals::gSettings.audioBackend == Enums::BackendType::PipeWire)
+            {
+                Globals::gSettings.hideVirtualSink = enabled;
+                Config{Globals::gData, Globals::gSettings}.save();
+                tray->update();
+            }
+            return Globals::gSettings;
+        }));
+        webview->expose(Webview::Function("sounduxSharingWaylandKeys", [] {
+            return nlohmann::json{{"active", sharingWaylandKeys()}, {"message", waylandSharingStatus()}};
+        }));
+        webview->expose(Webview::Function("sounduxConfigureWaylandSharing", [] { return configureWaylandSharing(); }));
+        webview->expose(Webview::Function("sounduxRequireKeyboard", [this](bool enabled) {
+            if (Globals::gHotKeys.useWayland())
+            {
+                Globals::gSettings.requireWaylandKeyboard = enabled;
+                Config{Globals::gData, Globals::gSettings}.save();
+            }
+            return Globals::gSettings;
+        }));
+#endif
         webview->expose(Webview::Function("requestHotkey", [](bool state) { Globals::gHotKeys.shouldNotify(state); }));
         webview->expose(Webview::Function("sounduxRequestRandomPitchHotkey", [this](bool state) {
             capturingRandomPitchHotkey = state;
@@ -820,7 +946,13 @@ namespace Soundux::Objects
     void WebView::mainLoop()
     {
         webviewRunning = true;
+#if defined(__linux__)
+        Globals::gHotKeys.init();
+#endif
         webview->run();
+#if defined(__linux__)
+        Globals::gHotKeys.stopWayland();
+#endif
         webviewRunning = false;
         webviewLoaded = false;
         if (tray)

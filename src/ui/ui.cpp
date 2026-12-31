@@ -1,4 +1,7 @@
 #include "ui.hpp"
+#if defined(__linux__)
+#include <core/hotkeys/linux/passthrough.hpp>
+#endif
 #include <core/global/globals.hpp>
 #include <chrono>
 #include <cstdint>
@@ -16,7 +19,9 @@ namespace Soundux::Objects
     void Window::setup()
     {
         NFD::Init();
+#if !defined(__linux__)
         Globals::gHotKeys.init();
+#endif
         for (auto &tab : Globals::gData.getTabs())
         {
             tab.sounds = getTabContent(tab);
@@ -208,6 +213,8 @@ namespace Soundux::Objects
 #if defined(__linux__)
     std::optional<PlayingSound> Window::playSound(const std::uint32_t &id)
     {
+        if (keyboardPlaybackBlocked())
+            return std::nullopt;
         const auto playSoundStart = std::chrono::steady_clock::now();
         const auto lookupStart = std::chrono::steady_clock::now();
         auto sound = Globals::gData.getSound(id);
@@ -227,6 +234,41 @@ namespace Soundux::Objects
             {
                 stopSounds(true);
             }
+            const auto routeOutputs = [&] {
+                const auto routingStart = std::chrono::steady_clock::now();
+                bool moveSuccess = false;
+                bool available = false;
+                for (const auto &outputApp : Globals::gSettings.outputs)
+                {
+                    auto app = Globals::gAudioBackend->getRecordingApp(outputApp);
+                    if (!app)
+                        continue;
+                    available = true;
+                    if (Globals::gAudioBackend->inputSoundTo(app))
+                    {
+                        moveSuccess = true;
+                    }
+                }
+                const auto routingEnd = std::chrono::steady_clock::now();
+                Helpers::logTiming("playSound(" + std::to_string(id) + ") routing took " +
+                                   std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(
+                                                      routingEnd - routingStart)
+                                                      .count()) +
+                                   "us");
+                Fancy::fancy.logTime().message()
+                    << "playSound(" << id << ") routing took "
+                    << std::chrono::duration_cast<std::chrono::microseconds>(routingEnd - routingStart).count()
+                    << "us" << std::endl;
+                return !available || moveSuccess;
+            };
+            const bool routeFirst = Globals::gAudioBackend && !Globals::gSettings.outputs.empty() &&
+                                    Globals::gSettings.audioBackend == Enums::BackendType::PipeWire;
+            if (routeFirst && !routeOutputs())
+            {
+                onError(Enums::ErrorCode::FailedToMoveToSink);
+                return std::nullopt;
+            }
+
             if (Globals::gSettings.muteDuringPlayback)
             {
                 if (Globals::gAudioBackend)
@@ -286,32 +328,7 @@ namespace Soundux::Objects
                 }
                 if (!Globals::gSettings.outputs.empty() && Globals::gAudioBackend)
                 {
-                    const auto routingStart = std::chrono::steady_clock::now();
-                    bool moveSuccess = false;
-                    bool available = false;
-                    for (const auto &outputApp : Globals::gSettings.outputs)
-                    {
-                        auto app = Globals::gAudioBackend->getRecordingApp(outputApp);
-                        if (!app)
-                            continue;
-                        available = true;
-                        if (Globals::gAudioBackend->inputSoundTo(app))
-                        {
-                            moveSuccess = true;
-                        }
-                    }
-                    const auto routingEnd = std::chrono::steady_clock::now();
-                    Helpers::logTiming("playSound(" + std::to_string(id) + ") routing took " +
-                                       std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(
-                                                          routingEnd - routingStart)
-                                                          .count()) +
-                                       "us");
-                    Fancy::fancy.logTime().message()
-                        << "playSound(" << id << ") routing took "
-                        << std::chrono::duration_cast<std::chrono::microseconds>(routingEnd - routingStart).count()
-                        << "us" << std::endl;
-
-                    if (available && !moveSuccess)
+                    if (!routeFirst && !routeOutputs())
                     {
                         if (playingSound)
                             stopSound(playingSound->id);
@@ -335,6 +352,12 @@ namespace Soundux::Objects
                     return *playingSound;
                 }
             }
+            if (playingSound)
+                Globals::gAudio.stop(playingSound->id);
+            if (remotePlayingSound)
+                Globals::gAudio.stop(remotePlayingSound->id);
+            if (Globals::gAudio.getPlayingSounds().empty())
+                onAllSoundsFinished();
         }
         else
         {
@@ -802,7 +825,7 @@ namespace Soundux::Objects
 #if defined(__linux__)
         if (Globals::gAudioBackend)
         {
-            if (!Globals::gAudioBackend->stopSoundInput())
+            if (!Globals::gAudioBackend->finishSoundInput())
             {
                 onError(Enums::ErrorCode::FailedToMoveBack);
             }
@@ -956,7 +979,8 @@ namespace Soundux::Objects
 
                 for (const auto &outputApp : settings.outputs)
                 {
-                    if (!settings.outputs.empty() && !Globals::gAudio.getPlayingSounds().empty())
+                    if ((!settings.useAsDefaultDevice && Globals::gAudioBackend->privateMixer()) ||
+                        !Globals::gAudio.getPlayingSounds().empty())
                     {
                         auto app = Globals::gAudioBackend->getRecordingApp(outputApp);
                         if (app && !Globals::gAudioBackend->inputSoundTo(app))
@@ -1201,7 +1225,7 @@ namespace Soundux::Objects
     {
         if (Globals::gAudioBackend)
         {
-            if (Globals::gAudio.getPlayingSounds().empty() &&
+            if (!Globals::gAudioBackend->privateMixer() && Globals::gAudio.getPlayingSounds().empty() &&
                 Globals::gAudioBackend->currentlyPassedThrough().size() == 1)
             {
                 if (!Globals::gAudioBackend->stopSoundInput())
@@ -1258,7 +1282,7 @@ namespace Soundux::Objects
             }
             if (Globals::gAudioBackend->currentlyPassedThrough().empty())
             {
-                if (!Globals::gAudioBackend->stopSoundInput())
+                if (!Globals::gAudioBackend->finishSoundInput())
                 {
                     onError(Enums::ErrorCode::FailedToMoveBack);
                 }

@@ -1,5 +1,6 @@
 #if defined(__linux__)
 #include "icons.hpp"
+#include <gdk/gdkwayland.h>
 #include <dlfcn.h>
 #include <fancy.hpp>
 #include <filesystem>
@@ -18,7 +19,6 @@ namespace Soundux::Objects
             return false;
         }
 
-        gdk_init(nullptr, nullptr);
         screen = LibWnck::getDefaultScreen();
 
         if (!screen)
@@ -31,6 +31,10 @@ namespace Soundux::Objects
     }
     std::shared_ptr<IconFetcher> IconFetcher::createInstance()
     {
+        // libwnck assumes an X11 display and cannot inspect native Wayland windows.
+        gdk_init(nullptr, nullptr);
+        if (GDK_IS_WAYLAND_DISPLAY(gdk_display_get_default()))
+            return nullptr;
         auto instance = std::shared_ptr<IconFetcher>(new IconFetcher()); // NOLINT
 
         if (instance->setup())

@@ -171,7 +171,7 @@ sudo dnf install git webkit2gtk3 cmake llvm clang libXi-devel gtk3-devel webkit2
 ## 👷 Build
 ### Linux per-user installation and updates
 
-Install the Linux build dependencies above, including `rsync` and `pgrep` (from `procps` or `procps-ng`). On Wayland, install XWayland for X11 features. From a fresh clone, run the following as your normal user.
+Install the Linux build dependencies above, including `rsync` and `pgrep` (from `procps` or `procps-ng`). From a fresh clone, run the following as your normal user.
 
 ```sh
 cd Soundux-Additions
@@ -182,11 +182,29 @@ The script fetches the pinned submodules, builds the current checkout, and insta
 
 For updates, quit Soundux from the tray, update your checkout or edit the source, and run the same script again. It synchronizes the installed `dist/` directory, removing obsolete frontend files. Use `JOBS=2 ./update-local.sh` to reduce the default three parallel build jobs.
 
+### Wayland hotkeys
+
+The launcher prefers native Wayland and falls back to X11. On Wayland, Soundux+ uses GTK when focused and keyboard pass-through for background shortcuts. It does not reserve desktop shortcuts. The selected keyboard sends normal input to the focused app. Use **Alt + Numpad 0–9** for layouts.
+
+In **Settings**, select **Pass keys through…**, choose a keyboard and authorize access. Some laptops expose several interfaces. Soundux+ remembers the one that produces a background shortcut. Turn on **Require pass-through at startup** to automatically request that keyboard at launch. Playback stays blocked until authorization succeeds. If access ends, Soundux+ stops playback and offers **Retry**, **Choose keyboard…**, and **Quit**. To switch back to manual activation, uncheck the startup option and choose **Stop key pass-through**.
+
+To avoid authenticating every time you open the window, keep Soundux+ running in the tray. Mouse shortcuts, simulated push-to-talk keystrokes and libwnck application icons require X11.
+
+The optional helper needs Polkit (including `pkexec`) and systemd-logind. On Ubuntu install `libsystemd-dev` before building. Install the helper once after building, and repeat when the helper changes.
+
+```sh
+sudo install -D -o root -g root -m 0755 build/phase1/soundux-shortcuts /usr/local/libexec/soundux-shortcuts
+```
+
+Polkit asks for authorization each time you start pass-through. The helper opens the selected keyboard read-only, drops privileges, filters for configured keys, and reports matched shortcut IDs over a private socket. When a shortcut matches exactly, the helper checks whether any unbound key is already held. While a shortcut is held, the helper also detects extra key presses to retrigger it. Unbound key identities are never sent to Soundux+. As in the focused window, an exact binding selects the first duplicate. Adding another key selects the last equally specific match unless a longer binding wins. It does not change device permissions. Shortcut changes are picked up within two seconds without another prompt. The helper supports up to 2,048 physical keyboard chords of up to 16 keys each. Any configured typing key can trigger a sound even in a password field. Turn sharing off before entering sensitive text.
+
+The helper exits on disconnect, screen lock, session deactivation, or app exit. In manual mode you can still use the soundboard when focused after access ends. Never launch Soundux as root.
+
 ### PipeWire outputs
 
 Join a voice channel once and select the recording app in Soundux+. The selection is saved by application ID. If the app closes its microphone stream, the entry shows **(unavailable)**. Soundux+ restores the selection automatically when the stream returns. Clearing the selection explicitly removes the preference. Leave Discord's playback device set to your headphones or speakers.
 
-To keep the virtual device out of desktop playback menus, open **Soundux+ tray icon → Settings → Hide virtual sink (restart required)**, then quit from the tray and reopen Soundux+. This optional PipeWire mode uses an audio filter with linkable ports. It remains visible in graph tools. If the filter cannot start, Soundux+ falls back to the regular virtual sink.
+To keep the virtual device out of desktop playback menus, open **Soundux+ → Settings (gear icon) → Hide virtual sink**, then quit from the tray and reopen Soundux+. This optional PipeWire mode uses an audio filter with linkable ports. It remains visible in graph tools. If the filter cannot start, Soundux+ falls back to the regular virtual sink.
 
 ### Manual build
 

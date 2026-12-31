@@ -82,6 +82,8 @@ namespace Soundux
             std::recursive_mutex loopMutex;
             unsigned int loopWatch = 0;
             unsigned int refreshTimer = 0;
+            unsigned int disconnectTimer = 0;
+            void cancelDisconnect();
             void scheduleRefresh();
 
           private:
@@ -126,6 +128,7 @@ namespace Soundux
             bool passthroughFrom(std::shared_ptr<PlaybackApp> app) override;
 
             bool stopSoundInput() override;
+            bool finishSoundInput() override;
             bool inputSoundTo(std::shared_ptr<RecordingApp> app) override;
 
             std::shared_ptr<PlaybackApp> getPlaybackApp(const std::string &app) override;
