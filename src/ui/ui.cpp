@@ -979,7 +979,8 @@ namespace Soundux::Objects
 
                 for (const auto &outputApp : settings.outputs)
                 {
-                    if (!settings.outputs.empty() && !Globals::gAudio.getPlayingSounds().empty())
+                    if ((!settings.useAsDefaultDevice && Globals::gAudioBackend->privateMixer()) ||
+                        !Globals::gAudio.getPlayingSounds().empty())
                     {
                         auto app = Globals::gAudioBackend->getRecordingApp(outputApp);
                         if (app && !Globals::gAudioBackend->inputSoundTo(app))
@@ -1224,7 +1225,7 @@ namespace Soundux::Objects
     {
         if (Globals::gAudioBackend)
         {
-            if (Globals::gAudio.getPlayingSounds().empty() &&
+            if (!Globals::gAudioBackend->privateMixer() && Globals::gAudio.getPlayingSounds().empty() &&
                 Globals::gAudioBackend->currentlyPassedThrough().size() == 1)
             {
                 if (!Globals::gAudioBackend->stopSoundInput())

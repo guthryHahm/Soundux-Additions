@@ -204,7 +204,7 @@ The helper exits on disconnect, screen lock, session deactivation, or app exit. 
 
 Join a voice channel once and select the recording app in Soundux+. The selection is saved by application ID. If the app closes its microphone stream, the entry shows **(unavailable)**. Soundux+ restores the selection automatically when the stream returns. Clearing the selection explicitly removes the preference. Leave Discord's playback device set to your headphones or speakers.
 
-To keep the virtual device out of desktop playback menus, open **Soundux+ tray icon → Settings → Hide virtual sink (restart required)**, then quit from the tray and reopen Soundux+. This optional PipeWire mode uses an audio filter with linkable ports. It remains visible in graph tools. If the filter cannot start, Soundux+ falls back to the regular virtual sink.
+To keep the virtual device out of desktop playback menus, open **Soundux+ → Settings (gear icon) → Hide virtual sink**, then quit from the tray and reopen Soundux+. This optional PipeWire mode uses an audio filter with linkable ports. It remains visible in graph tools. If the filter cannot start, Soundux+ falls back to the regular virtual sink.
 
 ### Manual build
 

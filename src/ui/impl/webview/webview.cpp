@@ -73,6 +73,36 @@ namespace Soundux::Objects
         exposeFunctions();
 #if defined(__linux__)
         webview->injectCode(outputScript);
+        webview->injectCode(R"js(
+            window.sounduxMountSinkSetting = function(grid) {
+                if (grid.querySelector("#soundux-hide-sink")) return;
+                const store = window.getStore();
+                const label = document.createElement("label");
+                label.style.cssText = "display:flex;align-items:center;gap:10px;cursor:pointer";
+                label.innerHTML = '<input id="soundux-hide-sink" type="checkbox" style="width:18px;height:18px;accent-color:#52b18c">' +
+                    '<span>Hide virtual sink<small style="display:block">Keep PipeWire connected between sounds. Restart Soundux+ to apply.</small></span>';
+                const toggle = label.firstChild;
+                const sync = settings => {
+                    label.style.display = settings.audioBackend === 1 ? "flex" : "none";
+                    toggle.checked = !!settings.hideVirtualSink;
+                };
+                sync(store.state.settings);
+                const unsubscribe = store.subscribe((mutation, state) => {
+                    if (!label.isConnected) unsubscribe();
+                    else if (!toggle.disabled) sync(state.settings);
+                });
+                toggle.onchange = async () => {
+                    toggle.disabled = true;
+                    try {
+                        store.commit("setSettings", await window.sounduxHideSink(toggle.checked));
+                    } finally {
+                        toggle.disabled = false;
+                        sync(store.state.settings);
+                    }
+                };
+                grid.prepend(label);
+            };
+        )js");
 #endif
 #if defined(__linux__)
         if (Globals::gHotKeys.useWayland())
@@ -460,6 +490,7 @@ namespace Soundux::Objects
                 const grid = document.querySelector(".settings-grid");
                 if (!grid) return;
 
+                if (window.sounduxMountSinkSetting) window.sounduxMountSinkSetting(grid);
                 if (window.sounduxMountWaylandHotkeys) window.sounduxMountWaylandHotkeys(grid);
                 const pitch = window.sounduxRandomPitchState;
                 if (pitch && !grid.querySelector("#soundux-random-pitch-settings")) {
@@ -541,6 +572,15 @@ namespace Soundux::Objects
             return changeSettings(newSettings);
         }));
 #if defined(__linux__)
+        webview->expose(Webview::Function("sounduxHideSink", [this](bool enabled) {
+            if (Globals::gSettings.audioBackend == Enums::BackendType::PipeWire)
+            {
+                Globals::gSettings.hideVirtualSink = enabled;
+                Config{Globals::gData, Globals::gSettings}.save();
+                tray->update();
+            }
+            return Globals::gSettings;
+        }));
         webview->expose(Webview::Function("sounduxSharingWaylandKeys", [] {
             return nlohmann::json{{"active", sharingWaylandKeys()}, {"message", waylandSharingStatus()}};
         }));
