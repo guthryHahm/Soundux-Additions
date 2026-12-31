@@ -1,6 +1,7 @@
 #include "webview.hpp"
 #if defined(__linux__)
 #include "outputs.hpp"
+#include <core/hotkeys/linux/passthrough.hpp>
 #include <glib.h>
 #endif
 #include <core/global/globals.hpp>
@@ -91,7 +92,39 @@ namespace Soundux::Objects
                     hint.textContent = "Use shortcuts in other apps. Single keys may override typing.";
                     text.appendChild(hint);
                     label.append(toggle, text);
-                    grid.prepend(label);
+                    const panel = document.createElement("div");
+                    const share = document.createElement("button");
+                    share.id = "soundux-key-passthrough";
+                    share.type = "button";
+                    share.style.cssText = "border:1px solid currentColor;border-radius:4px;padding:4px 10px;margin-top:8px";
+                    const error = document.createElement("small");
+                    error.style.display = "block";
+                    const update = async () => {
+                        const { active, message } = await window.sounduxSharingWaylandKeys();
+                        if (error.textContent !== (active ? "" : message)) error.textContent = active ? "" : message;
+                        const title = active ? "Stop key pass-through" : "Pass keys through…";
+                        if (share.textContent !== title) share.textContent = title;
+                        toggle.disabled = active;
+                        const note = active ? (message || "Pass-through is active. Keys also reach your focused app.")
+                            : "Desktop shortcuts may override typing. Pass-through works separately.";
+                        if (hint.textContent !== note) hint.textContent = note;
+                    };
+                    share.onclick = async () => {
+                        share.disabled = true;
+                        try {
+                            error.textContent = await window.sounduxConfigureWaylandSharing();
+                            await update();
+                        } finally {
+                            share.disabled = false;
+                        }
+                    };
+                    panel.append(label, share, error);
+                    grid.prepend(panel);
+                    update();
+                    const status = setInterval(() => {
+                        if (!panel.isConnected) clearInterval(status);
+                        else if (!share.disabled && panel.offsetWidth) update();
+                    }, 2000);
                     toggle.checked = !!window.getStore().state.settings.waylandGlobalHotkeys;
                     toggle.onchange = async () => {
                         toggle.disabled = true;
@@ -104,6 +137,8 @@ namespace Soundux::Objects
                             console.error(error);
                         } finally {
                             toggle.disabled = false;
+                            error.textContent = "";
+                            update();
                         }
                     };
                 };
@@ -506,6 +541,10 @@ namespace Soundux::Objects
             return changeSettings(newSettings);
         }));
 #if defined(__linux__)
+        webview->expose(Webview::Function("sounduxSharingWaylandKeys", [] {
+            return nlohmann::json{{"active", sharingWaylandKeys()}, {"message", waylandSharingStatus()}};
+        }));
+        webview->expose(Webview::Function("sounduxConfigureWaylandSharing", [] { return configureWaylandSharing(); }));
         webview->expose(Webview::Function("sounduxSetWaylandHotkeys", [this](bool enabled) {
             if (Globals::gHotKeys.useWayland())
             {
