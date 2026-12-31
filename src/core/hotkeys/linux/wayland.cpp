@@ -129,8 +129,10 @@ namespace Soundux::Objects
         gboolean keyboardReady(gint fd, GIOCondition condition, gpointer)
         {
             Shortcuts::Match event{};
+            const auto received = recv(fd, &event, sizeof(event), MSG_TRUNC | MSG_DONTWAIT);
+            // Older helpers send just generation and action.
             if ((condition & (G_IO_ERR | G_IO_HUP)) ||
-                recv(fd, &event, sizeof(event), MSG_TRUNC) != sizeof(event))
+                (received != sizeof(event) && received != 2 * sizeof(std::uint32_t)))
             {
                 sharingError = ready ? "Pass-through stopped. Check the keyboard and desktop session."
                                      : "Keyboard access was cancelled or unavailable.";
@@ -158,8 +160,24 @@ namespace Soundux::Objects
                 const auto &action = std::next(actions.begin(), event.action - 1)->second;
                 if (const auto *layout = std::get_if<unsigned>(&action))
                     selectLayout(*layout);
-                else
+                else if (!event.includes(event.action - 1))
                     Globals::gHotKeys.activateShortcut(std::get<Keys>(action));
+                else
+                {
+                    Keys keys;
+                    unsigned index = 0;
+                    for (const auto &item : actions)
+                    {
+                        if (!event.includes(index++))
+                            continue;
+                        for (int key : std::get<Keys>(item.second))
+                            if (std::find(keys.begin(), keys.end(), key) == keys.end())
+                                keys.push_back(key);
+                    }
+                    // A non-key prevents a subset from becoming a false exact match.
+                    keys.push_back(-1);
+                    Globals::gHotKeys.activateShortcut(keys);
+                }
             }
             return G_SOURCE_CONTINUE;
         }

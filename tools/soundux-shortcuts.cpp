@@ -59,6 +59,20 @@ namespace
         return ioctl(fd, EVIOCSMASK, &mask) == 0;
     }
 
+    // Sample only when a configured chord would otherwise be exact.
+    // No unbound key identity is retained or sent to the application.
+    bool extraKeysDown(int fd, const std::set<int> &allowed)
+    {
+        constexpr auto width = sizeof(unsigned long) * 8;
+        std::array<unsigned long, (BTN_MISC + width - 1) / width> bits{};
+        if (ioctl(fd, EVIOCGKEY(sizeof(bits)), bits.data()) < 0)
+            return false;
+        for (int code = 1; code < BTN_MISC; ++code)
+            if ((bits[code / width] & (1UL << (code % width))) && !allowed.count(code))
+                return true;
+        return false;
+    }
+
     bool unlocked(sd_bus *bus, const char *path)
     {
         int active = 0, locked = 1;
@@ -103,16 +117,20 @@ int main(int argc, char **argv)
     while (read(fd, &queued, sizeof(queued)) == sizeof(queued)) {}
     Matcher matcher;
     Update update{};
+    std::set<int> allowed;
+    std::set<int> keyboard;
+    for (int key = 1; key < BTN_MISC; ++key)
+        keyboard.insert(key);
     pollfd fds[] = {{0, POLLIN, 0}, {fd, POLLIN, 0}};
     for (;;)
     {
         if (poll(fds, 2, 1000) < 0 || (fds[0].revents | fds[1].revents) & (POLLHUP | POLLERR | POLLNVAL) ||
             !unlocked(bus, path))
             return 0;
-        unsigned action = 0;
+        Match match{};
         if (fds[0].revents & POLLIN)
         {
-            std::set<int> allowed;
+            allowed.clear();
             if (recv(0, &update, sizeof(update), MSG_TRUNC) != sizeof(update) ||
                 !matcher.configure(update, allowed) || !setFilter(fd, allowed))
                 return 1;
@@ -122,13 +140,18 @@ int main(int argc, char **argv)
             input_event event{};
             if (read(fd, &event, sizeof(event)) != sizeof(event))
                 return 1;
-            action = matcher.match(event);
-            if (!action)
+            // Only expand the device filter while a shortcut is held.
+            const bool previous = matcher.listenForExtras();
+            matcher.match(event, match, [&] { return extraKeysDown(fd, allowed); });
+            if (previous != matcher.listenForExtras() &&
+                !setFilter(fd, matcher.listenForExtras() ? keyboard : allowed))
+                return 1;
+            if (!match.action)
                 continue;
         }
         else
             continue;
-        const Match match{update.generation, action};
+        match.generation = update.generation;
         if (send(0, &match, sizeof(match), MSG_NOSIGNAL | MSG_DONTWAIT) != sizeof(match))
             return 1;
     }
