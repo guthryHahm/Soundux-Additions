@@ -2,6 +2,7 @@
 // settings object also invalidates every mounted sound list, theme and locale.
 function installTabNavigation(store) {
     deferSoundRows(store);
+    installTabAvailability(store);
     store._actions.setActiveTabIndex = [async index => {
         if (!Number.isInteger(index) || index < 0 || index >= store.state.tabs.length ||
             index === store.state.settings.selectedTab) return;
@@ -16,6 +17,33 @@ function installTabNavigation(store) {
         .v-tabs-items .v-window-item:not(.v-window-item--active) { display: none !important; }
     `;
     document.head.appendChild(style);
+}
+
+// Show availability without editing the saved tab names. The compiled UI
+// copies only sounds from refresh/sort results, so also transfer the flag.
+function installTabAvailability(store) {
+    if (!store.watch) return;
+    const style = document.createElement('style');
+    document.head.appendChild(style);
+    store.watch(state => (state.tabs || []).map(tab => tab.unavailable ? '1' : '0').join(''),
+        flags => {
+            style.textContent = Array.from(flags, (flag, index) => flag === '1' ?
+                `.v-tabs-bar .v-slide-group__wrapper > .v-tab:nth-child(${index + 1})::after {
+                    content: " (unavailable)"; color: #e89346; margin-left: 4px;
+                }` : '').join('\n');
+        }, { immediate: true });
+
+    for (const name of ['refreshTab', 'setSortMode']) {
+        const original = window[name];
+        if (typeof original !== 'function') continue;
+        window[name] = async (...args) => {
+            const result = await original.apply(window, args);
+            const tab = store.state.tabs[args[0]];
+            if (result && tab && tab.path === result.path)
+                tab.unavailable = !!result.unavailable;
+            return result;
+        };
+    }
 }
 
 // A sound row mounts two tooltips, a menu and several Vuetify controls.

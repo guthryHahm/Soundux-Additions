@@ -206,7 +206,11 @@ Join a voice channel once and select the recording app in Soundux+. The selectio
 
 To keep the virtual device out of desktop playback menus, open **Soundux+ → Settings (gear icon) → Hide virtual sink**, then quit from the tray and reopen Soundux+. This optional PipeWire mode uses an audio filter with linkable ports. It remains visible in graph tools. If the filter cannot start, Soundux+ falls back to the regular virtual sink.
 
-On Linux, assigning a recording hotkey enables a rolling 60-second buffer of the default playback output, including other apps and voice calls. Soundux+ uses the output monitor provided by PulseAudio or PipeWire's PulseAudio server. Press the shortcut to save the available audio as a stereo WAV in **Rec Path**. Choose an existing folder, since an empty or invalid path falls back to the current tab. Clear the recording hotkey to stop buffering. If you change playback devices, restart Soundux+ to select the new monitor.
+When a sound folder is unavailable, Soundux+ keeps the saved sounds, hotkeys, favorites and volumes. Reconnect the drive and refresh the tab to rescan it. A successful scan of an empty folder clears the sound list. Linux also checks configured mount points in `/etc/fstab` before using shared folders.
+
+With **Delete to trash** enabled on Linux, Soundux+ asks GIO to trash the file on its volume. If that fails, the file stays in place. Linux trash is separate from the Windows Recycle Bin. Downloads use Windows-compatible filenames with a 180-character limit in yt-dlp. The older youtube-dl fallback uses restricted filenames.
+
+On Linux, assigning a recording hotkey enables a rolling 60-second buffer of the default playback output, including other apps and voice calls. Soundux+ uses the output monitor provided by PulseAudio or PipeWire's PulseAudio server. Press the shortcut to save the available audio as a stereo WAV in **Rec Path**. Leave the path blank to use the current tab. An unavailable recording folder prevents saving. Clear the recording hotkey to stop buffering. If you change playback devices, restart Soundux+ to select the new monitor.
 
 ### Manual build
 

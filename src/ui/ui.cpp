@@ -11,6 +11,7 @@
 #include <helper/audio/linux/pipewire/pipewire.hpp>
 #include <helper/audio/linux/pulseaudio/pulseaudio.hpp>
 #include <helper/misc/misc.hpp>
+#include <helper/misc/mounts.hpp>
 #include <nfd.hpp>
 #include <optional>
 
@@ -33,7 +34,7 @@ namespace Soundux::Objects
         NFD::Quit();
         Globals::gHotKeys.stop();
     }
-    std::vector<Sound> Window::getTabContent(const Tab &tab) const
+    std::vector<Sound> Window::getTabContent(Tab &tab) const try
     {
 #if defined(_WIN32)
         const auto path = Helpers::widen(tab.path);
@@ -41,7 +42,7 @@ namespace Soundux::Objects
         const auto &path = tab.path;
 #endif
 
-        if (std::filesystem::exists(path))
+        if (std::filesystem::is_directory(path) && Helpers::mountAvailable(path))
         {
             std::vector<Sound> rtn;
             for (const auto &entry : std::filesystem::directory_iterator(path))
@@ -126,11 +127,19 @@ namespace Soundux::Objects
                 break;
             }
 
+            tab.unavailable = false;
             return rtn;
         }
 
-        Fancy::fancy.logTime().warning() << "Path " >> tab.path << " does not exist" << std::endl;
-        return {};
+        Fancy::fancy.logTime().warning() << "Keeping cached sounds for unavailable folder " << tab.path << std::endl;
+        tab.unavailable = true;
+        return tab.sounds;
+    }
+    catch (const std::filesystem::filesystem_error &error)
+    {
+        Fancy::fancy.logTime().warning() << "Keeping cached sounds after scan error: " << error.what() << std::endl;
+        tab.unavailable = true;
+        return tab.sounds;
     }
     std::vector<Tab> Window::addTab()
     {
@@ -153,7 +162,7 @@ namespace Soundux::Objects
 #endif
             NFD_FreePathN(outpath);
 
-            if (std::filesystem::exists(path))
+            if (std::filesystem::is_directory(path) && Helpers::mountAvailable(path))
             {
 #if defined(_WIN32)
                 auto rootPath = Helpers::narrow(path);
@@ -791,12 +800,13 @@ namespace Soundux::Objects
         auto currentTab = Globals::gData.getTab(Globals::gSettings.selectedTab);
         std::filesystem::path fallbackPath = currentTab ? std::filesystem::path(currentTab->path) : std::filesystem::current_path();
         std::filesystem::path savePath = Globals::gSettings.rollingRecordingPath;
-        std::error_code pathError;
-
-        if (savePath.empty() || !std::filesystem::exists(savePath, pathError) ||
-            !std::filesystem::is_directory(savePath, pathError))
-        {
+        if (savePath.empty())
             savePath = fallbackPath;
+        std::error_code pathError;
+        if (!std::filesystem::is_directory(savePath, pathError) || !Helpers::mountAvailable(savePath))
+        {
+            Fancy::fancy.logTime().failure() << "Recording folder unavailable: " << savePath << std::endl;
+            return std::nullopt;
         }
 
         auto savedPath = Globals::gAudio.saveRollingRecording(savePath);

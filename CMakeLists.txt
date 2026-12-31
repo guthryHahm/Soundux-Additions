@@ -70,7 +70,7 @@ if (UNIX)
     target_include_directories(soundux SYSTEM PRIVATE ${X11_INCLUDE_DIR} ${PULSEAUDIO_INCLUDE_DIR} ${PipeWire_INCLUDE_DIRS} ${Spa_INCLUDE_DIRS}) 
 
     find_package(PkgConfig REQUIRED)
-    pkg_check_modules(GLIB REQUIRED IMPORTED_TARGET glib-2.0)
+    pkg_check_modules(GLIB REQUIRED IMPORTED_TARGET glib-2.0 gio-2.0)
     pkg_check_modules(SYSTEMD QUIET IMPORTED_TARGET libsystemd>=240)
     if (SYSTEMD_FOUND AND NOT USE_FLATPAK)
         add_executable(soundux-shortcuts tools/soundux-shortcuts.cpp)

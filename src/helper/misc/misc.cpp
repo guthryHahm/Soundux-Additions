@@ -1,4 +1,5 @@
 #include "misc.hpp"
+#include "mounts.hpp"
 #include <chrono>
 #include <cstdlib>
 #include <exception>
@@ -20,6 +21,8 @@
 #include <Windows.h>
 #include <shellapi.h>
 #include <stringapiset.h>
+#elif defined(__linux__)
+#include <gio/gio.h>
 #endif
 
 namespace Soundux
@@ -113,6 +116,10 @@ namespace Soundux
 #endif
     bool Helpers::deleteFile(const std::string &path, bool trash)
     {
+#if defined(__linux__)
+        if (!Helpers::mountAvailable(std::filesystem::path(path).parent_path()))
+            return false;
+#endif
         if (!trash)
         {
             std::error_code ec;
@@ -127,50 +134,17 @@ namespace Soundux
             return true;
         }
 #if defined(__linux__)
-        std::string home = std::getenv("HOME"); // NOLINT
-        if (std::filesystem::exists(home + "/.local/share/Trash/") &&
-            std::filesystem::exists(home + "/.local/share/Trash/files") &&
-            std::filesystem::exists(home + "/.local/share/Trash/info"))
+        // GIO chooses the trash on the file's own mount and writes its restore metadata.
+        GFile *file = g_file_new_for_path(path.c_str());
+        GError *error = nullptr;
+        const bool moved = g_file_trash(file, nullptr, &error);
+        g_object_unref(file);
+        if (error)
         {
-            auto trashFolder = std::filesystem::canonical(home + "/.local/share/Trash");
-
-            auto filePath = std::filesystem::canonical(path);
-            auto trashFileName = filePath.filename().u8string() +
-                                 std::to_string(std::chrono::system_clock::now().time_since_epoch().count());
-
-            std::error_code ec;
-            std::filesystem::rename(filePath, trashFolder / "files" / trashFileName, ec);
-
-            if (ec)
-            {
-                Fancy::fancy.logTime().failure() << "Failed to move file to trash" << std::endl;
-                return false;
-            }
-            try
-            {
-                auto time_t = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
-                auto tm = *std::gmtime(&time_t); // NOLINT
-
-                std::stringstream ss;
-                ss << std::put_time(&tm, "%Y-%m-%dT%H:%M:%S");
-
-                std::ofstream stream(trashFolder / "info" / (trashFileName + ".trashinfo"));
-                stream << "[Trash Info]" << std::endl
-                       << "Path=" << filePath.u8string() << std::endl
-                       << "DeletionDate=" << ss.str() << std::endl;
-                stream.close();
-            }
-            catch (const std::exception &e)
-            {
-                Fancy::fancy.logTime().failure() << "Failed to create .trashinfo file: " << e.what() << std::endl;
-                return false;
-            }
-
-            return true;
+            Fancy::fancy.logTime().failure() << "Failed to trash " << path << ": " << error->message << std::endl;
+            g_error_free(error);
         }
-
-        Fancy::fancy.logTime().warning() << "Trash folder not found!" << std::endl;
-        return false;
+        return moved;
 #else
         auto filePath = std::filesystem::canonical(widen(path));
 

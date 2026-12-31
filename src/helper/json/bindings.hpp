@@ -291,6 +291,7 @@ namespace nlohmann
                  {"name", obj.name},
                  {"path", obj.path},
                  {"sounds", obj.sounds},
+                 {"unavailable", obj.unavailable},
                  {"sortMode", obj.sortMode}};
         }
         static void from_json(const json &j, Soundux::Objects::Tab &obj)

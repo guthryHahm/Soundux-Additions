@@ -50,7 +50,7 @@ namespace Soundux
             virtual void onAllSoundsFinished();
 
           protected:
-            virtual std::vector<Sound> getTabContent(const Tab &) const;
+            virtual std::vector<Sound> getTabContent(Tab &) const;
 
 #if defined(__linux__)
             virtual std::vector<std::shared_ptr<IconRecordingApp>> getOutputs();

@@ -1,6 +1,7 @@
 #include "youtube-dl.hpp"
 #include <core/global/globals.hpp>
 #include <fancy.hpp>
+#include <helper/misc/mounts.hpp>
 #if defined(__linux__)
 #include <glib.h>
 #endif
@@ -148,7 +149,17 @@ namespace Soundux::Objects
                 currentDownload.reset();
             }
 
+            std::error_code error;
+            if (!std::filesystem::is_directory(currentTab->path, error) || !Helpers::mountAvailable(currentTab->path))
+            {
+                Globals::gGui->onError(Enums::ErrorCode::TabDoesNotExist);
+                return false;
+            }
             auto args = downloader;
+            if (std::filesystem::path(args.front()).stem() == "yt-dlp")
+                args.insert(args.end(), {"--windows-filenames", "--trim-filenames", "180"});
+            else
+                args.emplace_back("--restrict-filenames");
             args.insert(args.end(), {"--no-playlist", "--extract-audio", "--audio-format", "mp3", "--no-mtime",
                                      "--newline", "-o", argument(currentTab->path + "/%(title)s.%(ext)s"), argument(url)});
             currentDownload.emplace(args, "", [](const char *rawData, std::size_t dataLen) {

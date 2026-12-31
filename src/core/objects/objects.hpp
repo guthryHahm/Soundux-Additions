@@ -35,6 +35,7 @@ namespace Soundux
             std::string path;
 
             std::vector<Sound> sounds;
+            bool unavailable = false;
             Enums::SortMode sortMode = Enums::SortMode::ModifiedDate_Descending;
         };
     } // namespace Objects

@@ -287,8 +287,8 @@ namespace Soundux::Objects
         }
 
         std::error_code directoryError;
-        std::filesystem::create_directories(directory, directoryError);
-        if (directoryError)
+        // Never recreate a missing mount path on the underlying filesystem.
+        if (!std::filesystem::is_directory(directory, directoryError))
         {
             rollingRecordingSaving = false;
             if (shouldRestart)
